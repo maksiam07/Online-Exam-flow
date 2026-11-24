@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard, AuthFormSkeleton } from "@/components/layout/auth-card";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { getSetting } from "@/features/settings/settings";
 import { firstParam, type SearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -25,21 +27,34 @@ async function LoginFormWithParams({ searchParams }: { searchParams: Promise<Sea
   );
 }
 
+/** Offered only while administrators allow students to create their own accounts. */
+async function RegisterLink() {
+  await connection();
+  if (!(await getSetting("auth.selfRegistration"))) {
+    return <span>Need an account? Ask your school&apos;s administrator.</span>;
+  }
+  return (
+    <span>
+      New here?{" "}
+      <Link
+        href="/register"
+        className="font-medium text-foreground underline-offset-4 hover:underline"
+      >
+        Create a student account
+      </Link>
+    </span>
+  );
+}
+
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
       title="Sign in"
       description="Welcome back. Sign in to see your exams and results."
       footer={
-        <span>
-          New here?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Create a student account
-          </Link>
-        </span>
+        <Suspense fallback={<span aria-hidden>&nbsp;</span>}>
+          <RegisterLink />
+        </Suspense>
       }
     >
       <Suspense fallback={<AuthFormSkeleton />}>
