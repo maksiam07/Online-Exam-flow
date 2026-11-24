@@ -1,7 +1,10 @@
 import { BarChart3Icon, ShieldCheckIcon, TimerIcon, WandSparklesIcon } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
+import { getSetting } from "@/features/settings/settings";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 
 const FEATURES = [
@@ -27,6 +30,53 @@ const FEATURES = [
   },
 ] as const;
 
+/** Read per request, so an administrator's change takes effect at once. */
+async function selfRegistrationOpen(): Promise<boolean> {
+  await connection();
+  return getSetting("auth.selfRegistration");
+}
+
+async function HeaderSignUp() {
+  if (!(await selfRegistrationOpen())) return null;
+  return (
+    <Button asChild>
+      <Link href="/register">Get started</Link>
+    </Button>
+  );
+}
+
+function SignInButton() {
+  return (
+    <Button asChild size="lg">
+      <Link href="/login">Sign in</Link>
+    </Button>
+  );
+}
+
+/** Sign-up buttons only while students may create their own accounts. */
+async function HeroActions() {
+  if (!(await selfRegistrationOpen())) {
+    return (
+      <>
+        <SignInButton />
+        <p className="basis-full text-sm text-muted-foreground">
+          Accounts are created by your school&apos;s administrator.
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <Button asChild size="lg">
+        <Link href="/register">Create a student account</Link>
+      </Button>
+      <Button asChild size="lg" variant="outline">
+        <Link href="/login">I already have an account</Link>
+      </Button>
+    </>
+  );
+}
+
 export default function LandingPage() {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -36,9 +86,9 @@ export default function LandingPage() {
           <Button asChild variant="ghost">
             <Link href="/login">Sign in</Link>
           </Button>
-          <Button asChild>
-            <Link href="/register">Get started</Link>
-          </Button>
+          <Suspense fallback={null}>
+            <HeaderSignUp />
+          </Suspense>
         </nav>
       </header>
 
@@ -55,12 +105,9 @@ export default function LandingPage() {
             gives students a calm, reliable place to take them.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg">
-              <Link href="/register">Create a student account</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/login">I already have an account</Link>
-            </Button>
+            <Suspense fallback={<SignInButton />}>
+              <HeroActions />
+            </Suspense>
           </div>
         </section>
 

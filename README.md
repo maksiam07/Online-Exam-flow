@@ -4,14 +4,15 @@ An online examination platform with server-side auto-grading, built as a univers
 project. Teachers build question banks and schedule exams; students take them in a resilient,
 timed interface; the server grades instantly and produces analytics.
 
-> **Status:** Phase 7 of 8 complete — foundation, authentication, RBAC, question banks with
-> CSV/Excel import/export, the exam builder, the exam-taking engine, auto-grading with results
-> and a manual grading queue, and now analytics (score distribution, difficulty and
-> discrimination per question, answer-choice and topic breakdowns), CSV/Excel/PDF exports,
-> in-app and email notifications, a daily maintenance job and the admin area (users, subjects,
-> classes, reports, audit log, settings), hardened in Phase 7 (security review, end-to-end and
-> accessibility tests, database resilience). Deployment follows. See
-> [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> **Status:** all 8 phases complete and deployed at
+> <https://examflow-mocha-gamma.vercel.app> (Vercel and Neon, Singapore). Features: accounts with
+> email verification and three roles; question banks with CSV/Excel import and export; an exam
+> builder with fixed questions, random rules, scheduling and assignment; a resilient exam runner
+> (per-attempt shuffling, server-synced timer, autosave, resume, auto-submit, integrity events);
+> auto-grading with partial credit and negative marking plus manual essay grading; results with
+> release rules; analytics (score distribution, difficulty and discrimination per question);
+> CSV/Excel/PDF exports; notifications; a daily maintenance job; and an admin area (users,
+> subjects, classes, reports, audit log, settings). See [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Tech stack
 
@@ -85,5 +86,5 @@ the demo accounts are left alone. Browsers: `npx playwright install chromium`, o
 - [`docs/PLAN.md`](docs/PLAN.md) — approved plan: architecture, routes, RBAC, grading rules, assumptions
 - [`docs/erd.mmd`](docs/erd.mmd) — entity-relationship diagram (Mermaid)
 - [`docs/security.md`](docs/security.md) — threats, controls (OWASP Top 10), tests, accepted risks
-
-Full setup, architecture and thesis notes arrive in Phase 8.
+- [`docs/deployment.md`](docs/deployment.md) — production setup, environment variables, operations, enabling email
+- [`docs/thesis-notes.md`](docs/thesis-notes.md) — architecture, key mechanisms, testing and evaluation, limitations

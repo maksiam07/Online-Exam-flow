@@ -6,17 +6,17 @@ the owner's approval and are recorded in the decision log at the bottom.
 
 ## Phases
 
-| Phase | Scope                                                         | Status                      |
-| ----- | ------------------------------------------------------------- | --------------------------- |
-| 0     | Plan: folder structure, ERD, routes, assumptions              | ✅ approved                 |
-| 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ approved, merged         |
-| 2     | Question bank + CSV/XLSX import/export                        | ✅ approved, merged         |
-| 3     | Exam builder, scheduling, assignment                          | ✅ approved, merged         |
-| 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ✅ approved, merged         |
-| 5     | Grading engine, results, manual grading queue                 | ✅ approved, merged         |
-| 6     | Analytics, exports, email notifications, admin dashboard      | ✅ approved, merged         |
-| 7     | Hardening: security review, performance, accessibility, tests | ✅ approved, merged         |
-| 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ done — awaiting approval |
+| Phase | Scope                                                         | Status              |
+| ----- | ------------------------------------------------------------- | ------------------- |
+| 0     | Plan: folder structure, ERD, routes, assumptions              | ✅ approved         |
+| 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ approved, merged |
+| 2     | Question bank + CSV/XLSX import/export                        | ✅ approved, merged |
+| 3     | Exam builder, scheduling, assignment                          | ✅ approved, merged |
+| 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ✅ approved, merged |
+| 5     | Grading engine, results, manual grading queue                 | ✅ approved, merged |
+| 6     | Analytics, exports, email notifications, admin dashboard      | ✅ approved, merged |
+| 7     | Hardening: security review, performance, accessibility, tests | ✅ approved, merged |
+| 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
