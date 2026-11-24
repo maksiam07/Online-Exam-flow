@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { assignedToStudentWhere, ownedExamWhere } from "@/lib/exams/access";
 import { examPermissions, examPhase } from "@/lib/exams/phase";
 import type { Difficulty, QuestionType } from "@/lib/questions/constants";
 import { visibleBanksWhere } from "@/lib/questions/access";
@@ -8,19 +9,7 @@ import type { CurrentUser } from "@/lib/rbac/access";
 import { db } from "@/lib/server/db";
 import { loadPlan } from "./publish-service";
 
-/** Exams are owned by their creator; other teachers cannot see or change them. */
-export function ownedExamWhere(user: CurrentUser, examId: string): Prisma.ExamWhereInput {
-  return { id: examId, createdById: user.role === "TEACHER" ? user.id : "__nobody__" };
-}
-
-/** Students assigned directly or through any of their groups. */
-export function assignedToStudentWhere(studentId: string): Prisma.ExamWhereInput {
-  return {
-    assignments: {
-      some: { OR: [{ studentId }, { group: { members: { some: { studentId } } } }] },
-    },
-  };
-}
+export { assignedToStudentWhere, ownedExamWhere } from "@/lib/exams/access";
 
 export async function countAssignedStudents(examId: string): Promise<number> {
   const assignments = await db.examAssignment.findMany({
@@ -362,11 +351,14 @@ export async function listStudentExams(studentId: string, now: Date) {
       maxAttempts: true,
       status: true,
       subject: { select: { code: true, name: true } },
+      attempts: { where: { studentId }, select: { id: true, status: true } },
     },
   });
-  return exams.map((e) => ({
+  return exams.map(({ attempts, ...e }) => ({
     ...e,
     phase: examPhase(e, now),
     totalMarks: decimalString(e.totalMarks),
+    attemptsUsed: attempts.length,
+    activeAttemptId: attempts.find((a) => a.status === "IN_PROGRESS")?.id ?? null,
   }));
 }

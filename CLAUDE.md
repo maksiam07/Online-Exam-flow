@@ -43,6 +43,14 @@ the ERD source is `docs/erd.mmd`.
 - Marks arithmetic: always via `src/lib/domain/marks.ts` (integer cents), never floats.
 - Exam datetime inputs are converted to ISO in the browser (`src/lib/datetime-local.ts`);
   forms depending on timezone render client-only (`useIsClient`).
+- Attempts: DB logic in `src/features/attempts/attempt-service.ts` (DB client passed in; row
+  locks via `SELECT … FOR UPDATE`; lazy finalisation after deadline + `SAVE_GRACE_MS`).
+  Students only ever get `toStudentQuestion` (`src/lib/exams/student-view.ts`) with opaque
+  option keys `k0…` (`option-keys.ts`); translate keys back with `responseFromKeys`.
+  Timing rules: `src/lib/domain/timing.ts`; shuffling: `src/lib/domain/shuffle.ts`.
+- Exam runner hooks (`src/features/attempts/client/`) must return stable identities
+  (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
+  every timer tick.
 
 ## Conventions
 

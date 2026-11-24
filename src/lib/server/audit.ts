@@ -39,7 +39,9 @@ export type AuditAction =
   | "group.update"
   | "group.delete"
   | "group.members_add"
-  | "group.members_remove";
+  | "group.members_remove"
+  | "attempt.start"
+  | "attempt.submit";
 
 export type AuditEntry = {
   actorId?: string | null;

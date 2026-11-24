@@ -1,5 +1,7 @@
-import { CalendarClockIcon, ClockIcon } from "lucide-react";
+import { CalendarClockIcon, ClockIcon, PlayIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
@@ -23,7 +25,11 @@ function ExamCard({ exam }: { exam: StudentExam }) {
           <ExamPhaseBadge phase={exam.phase} />
         </div>
         <CardTitle className="mt-2">
-          <h3>{exam.title}</h3>
+          <h3>
+            <Link href={`/student/exams/${exam.id}`} className="underline-offset-4 hover:underline">
+              {exam.title}
+            </Link>
+          </h3>
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1">
@@ -51,6 +57,29 @@ function ExamCard({ exam }: { exam: StudentExam }) {
             <LocalTime iso={exam.endsAt.toISOString()} dateStyle="medium" timeStyle="short" />
           </p>
         )}
+        {exam.phase === "OPEN" ? (
+          <Button
+            asChild
+            size="sm"
+            className="mt-3"
+            variant={exam.activeAttemptId ? "default" : "outline"}
+          >
+            <Link
+              href={
+                exam.activeAttemptId
+                  ? `/attempt/${exam.activeAttemptId}`
+                  : `/student/exams/${exam.id}`
+              }
+            >
+              <PlayIcon aria-hidden />
+              {exam.activeAttemptId
+                ? "Resume"
+                : exam.attemptsUsed >= exam.maxAttempts
+                  ? "View"
+                  : "Open exam"}
+            </Link>
+          </Button>
+        ) : null}
       </CardContent>
     </Card>
   );

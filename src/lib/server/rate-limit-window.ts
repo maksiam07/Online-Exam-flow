@@ -43,4 +43,8 @@ export const RATE_LIMITS = {
   emailLinkPerEmail: { limit: 3, windowSeconds: 15 * 60 },
   tokenConsumePerIp: { limit: 20, windowSeconds: 15 * 60 },
   changePasswordPerUser: { limit: 5, windowSeconds: 15 * 60 },
+  // Autosave is debounced (~1 request per answer change); this only stops runaway clients.
+  answersPerAttempt: { limit: 900, windowSeconds: 10 * 60 },
+  eventsPerAttempt: { limit: 200, windowSeconds: 10 * 60 },
+  startPerUser: { limit: 30, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
