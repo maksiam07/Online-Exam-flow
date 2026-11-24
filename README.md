@@ -4,11 +4,13 @@ An online examination platform with server-side auto-grading, built as a univers
 project. Teachers build question banks and schedule exams; students take them in a resilient,
 timed interface; the server grades instantly and produces analytics.
 
-> **Status:** Phase 4 of 8 complete — foundation, authentication, RBAC, question banks with
+> **Status:** Phase 5 of 8 complete — foundation, authentication, RBAC, question banks with
 > CSV/Excel import/export, the exam builder (fixed questions, random rules, scheduling,
-> publishing, assignment to classes) and the exam-taking engine (per-attempt shuffling,
-> server-synced timer, autosave with offline queue, resume, auto-submit, integrity events).
-> Grading and results arrive in Phase 5. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> publishing, assignment to classes), the exam-taking engine (per-attempt shuffling,
+> server-synced timer, autosave with offline queue, resume, auto-submit, integrity events) and
+> grading (auto-grading with partial credit and negative marking, results with release rules,
+> teacher review, manual grading queue). Analytics, exports and email arrive in Phase 6. See
+> [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Tech stack
 

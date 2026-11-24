@@ -56,3 +56,14 @@ export function availableMinutes(now: Date, durationMinutes: number, endsAt: Dat
     Math.floor((computeDeadline(now, durationMinutes, endsAt).getTime() - now.getTime()) / 60_000),
   );
 }
+
+/** Human-readable duration for reports: "45 s", "3 min 05 s", "1 h 02 min". */
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, "0")} min`;
+  if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, "0")} s`;
+  return `${seconds} s`;
+}

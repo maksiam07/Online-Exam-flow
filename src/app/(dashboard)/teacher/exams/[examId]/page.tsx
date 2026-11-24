@@ -1,4 +1,4 @@
-import { PencilIcon, UsersRoundIcon } from "lucide-react";
+import { PencilIcon, TrophyIcon, UsersRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,6 +42,13 @@ export default async function ExamOverviewPage({ params }: PageProps<"/teacher/e
         }
         actions={
           <>
+            {exam.status !== "DRAFT" ? (
+              <Button asChild variant="outline">
+                <Link href={`/teacher/exams/${exam.id}/results`}>
+                  <TrophyIcon aria-hidden /> Results
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline">
               <Link href={`/teacher/exams/${exam.id}/assign`}>
                 <UsersRoundIcon aria-hidden /> Assign
@@ -143,7 +150,14 @@ export default async function ExamOverviewPage({ params }: PageProps<"/teacher/e
                     timeStyle="short"
                   />
                 ) : null}
-                . Questions are frozen; results and analytics will appear here as students finish.
+                . Questions are frozen. Scores, integrity flags and grading are under{" "}
+                <Link
+                  className="font-medium underline underline-offset-4"
+                  href={`/teacher/exams/${exam.id}/results`}
+                >
+                  Results
+                </Link>
+                .
               </p>
             )}
             {assignedStudents === 0 && exam.status !== "ARCHIVED" ? (

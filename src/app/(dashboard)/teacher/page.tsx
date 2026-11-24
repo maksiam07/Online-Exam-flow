@@ -1,5 +1,6 @@
 import {
   BookOpenIcon,
+  ClipboardCheckIcon,
   FileQuestionIcon,
   FileUpIcon,
   LibraryBigIcon,
@@ -15,13 +16,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTeacherOverview } from "@/features/dashboard/queries";
+import { countPendingGrading } from "@/features/results/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
 export const metadata: Metadata = { title: "Teacher overview" };
 
 export default async function TeacherOverviewPage() {
   const user = await requireRole("TEACHER");
-  const { bankCount, questionCount, subjects, groups } = await getTeacherOverview(user.id);
+  const [{ bankCount, questionCount, subjects, groups }, toGrade] = await Promise.all([
+    getTeacherOverview(user.id),
+    countPendingGrading(user),
+  ]);
 
   return (
     <>
@@ -56,6 +61,17 @@ export default async function TeacherOverviewPage() {
           className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <StatCard label="Your active questions" value={questionCount} icon={FileQuestionIcon} />
+        </Link>
+        <Link
+          href="/teacher/grading"
+          className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatCard
+            label="Answers to grade"
+            value={toGrade}
+            hint={toGrade === 0 ? "All caught up" : "Essays waiting for your marks"}
+            icon={ClipboardCheckIcon}
+          />
         </Link>
       </section>
 

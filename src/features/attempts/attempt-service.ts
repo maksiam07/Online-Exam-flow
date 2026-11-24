@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { SubmitReason } from "@/generated/prisma/enums";
+import { gradeAttemptSafely } from "@/features/grading/grading-service";
 import { SAVE_GRACE_MS, acceptsWrites, computeDeadline, isPastGrace } from "@/lib/domain/timing";
 import { assignedToStudentWhere } from "@/lib/exams/access";
 import { buildAttemptLayout, type LayoutQuestion } from "@/lib/exams/attempt-layout";
@@ -15,6 +16,7 @@ import { validateResponse } from "@/lib/exams/responses";
 import { parseQuestionSnapshot } from "@/lib/exams/snapshot";
 import { toStudentQuestion, type StudentQuestion } from "@/lib/exams/student-view";
 import { decimalString } from "@/lib/questions/persist";
+import { lockAttempt } from "./locks";
 
 /**
  * Attempt lifecycle. The Prisma client is passed in so the same logic serves Server Actions,
@@ -24,20 +26,6 @@ import { decimalString } from "@/lib/questions/persist";
 
 type Db = PrismaClient;
 type Tx = Prisma.TransactionClient;
-
-async function lockAttempt(tx: Tx, attemptId: string) {
-  const rows = await tx.$queryRaw<
-    Array<{
-      id: string;
-      status: string;
-      studentId: string;
-      examId: string;
-      deadlineAt: Date;
-      startedAt: Date;
-    }>
-  >`SELECT id, status, "studentId", "examId", "deadlineAt", "startedAt" FROM "Attempt" WHERE id = ${attemptId} FOR UPDATE`;
-  return rows[0] ?? null;
-}
 
 export type FinalizeOutcome = { status: "SUBMITTED" | "EXPIRED"; alreadyFinal: boolean } | null;
 
@@ -61,16 +49,19 @@ async function finalizeLocked(
   return { status, alreadyFinal: false };
 }
 
+/** Closes the attempt, then grades it (grading cannot undo or block the close). */
 export async function finalizeAttempt(
   db: Db,
   attemptId: string,
   reason: SubmitReason,
   now: Date,
 ): Promise<FinalizeOutcome> {
-  return db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     const attempt = await lockAttempt(tx, attemptId);
     return attempt ? finalizeLocked(tx, attempt, reason, now) : null;
   });
+  if (outcome && !outcome.alreadyFinal) await gradeAttemptSafely(db, attemptId);
+  return outcome;
 }
 
 /** Lazy finalisation: closes every attempt whose time is definitely up. */
@@ -301,13 +292,14 @@ export async function saveAnswers(
   input: { attemptId: string; studentId: string; batch: SaveBatch; now: Date },
 ): Promise<SaveOutcome> {
   const { attemptId, studentId, batch, now } = input;
-  return db.$transaction(
+  let closedNow = false;
+  const outcome = await db.$transaction(
     async (tx) => {
       const attempt = await lockAttempt(tx, attemptId);
       if (!attempt || attempt.studentId !== studentId) return { status: "NOT_FOUND" as const };
       if (attempt.status !== "IN_PROGRESS") return { status: "CLOSED" as const };
       if (!acceptsWrites(attempt.deadlineAt, now)) {
-        await finalizeLocked(tx, attempt, "TIMEOUT", now);
+        closedNow = !(await finalizeLocked(tx, attempt, "TIMEOUT", now))?.alreadyFinal;
         return { status: "CLOSED" as const };
       }
 
@@ -368,6 +360,8 @@ export async function saveAnswers(
     },
     { timeout: 15_000, maxWait: 10_000 },
   );
+  if (closedNow) await gradeAttemptSafely(db, attemptId);
+  return outcome;
 }
 
 // ─────────────────────────────── Proctoring ───────────────────────────────

@@ -13,6 +13,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { toQuestionRecord } from "../src/lib/questions/persist";
 import { parseSheetRow } from "../src/lib/questions/spreadsheet/rows";
 import { publishExam } from "../src/features/exams/publish-service";
+import { simulateFinishedAttempts } from "./seed-attempts";
 import { SEED_EXAMS } from "./seed-data/exams";
 import { SEED_BANKS } from "./seed-data/questions";
 
@@ -56,6 +57,8 @@ const STUDENTS = STUDENT_NAMES.map((name, i) => ({
   name,
   email: i === 0 ? "student@examflow.test" : `student${i + 1}@examflow.test`,
 }));
+/** Chance of knowing an easy question, per student (for simulated demo attempts). */
+const ABILITY = [0.8, 0.62, 0.48, 0.92, 0.35, 0.7, 0.57, 0.66, 0.5, 0.74, 0.45, 0.85];
 
 const SUBJECTS = [
   {
@@ -360,6 +363,20 @@ async function main() {
       }
     }
     console.info(`  ${spec.title}: ${spec.publish ? "published" : "draft"}.`);
+
+    if (spec.simulate && spec.publish && isPast) {
+      const count = await simulateFinishedAttempts(db, {
+        examId: spec.id,
+        teacherId: ownerId,
+        students: spec.simulate.studentIndexes.map((i) => ({
+          id: userIds.get(STUDENTS[i]!.email)!,
+          email: STUDENTS[i]!.email,
+          ability: ABILITY[i % ABILITY.length]!,
+        })),
+        gradeEssaysFor: spec.simulate.gradeEssaysFor,
+      });
+      console.info(`    ${count} finished attempts simulated and graded.`);
+    }
   }
 
   console.info(

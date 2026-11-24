@@ -29,9 +29,13 @@ export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
     { href: "/teacher/banks", label: "Question banks", icon: "banks" },
     { href: "/teacher/questions", label: "Questions", icon: "questions" },
     { href: "/teacher/exams", label: "Exams", icon: "exams" },
+    { href: "/teacher/grading", label: "Grading", icon: "grading" },
     { href: "/teacher/groups", label: "Classes", icon: "groups" },
   ],
-  STUDENT: [{ href: "/student", label: "My exams", icon: "dashboard" }],
+  STUDENT: [
+    { href: "/student", label: "My exams", icon: "dashboard" },
+    { href: "/student/results", label: "My results", icon: "results" },
+  ],
 };
 
 export const COMMON_NAV_ITEMS: NavItem[] = [

@@ -48,6 +48,13 @@ the ERD source is `docs/erd.mmd`.
   Students only ever get `toStudentQuestion` (`src/lib/exams/student-view.ts`) with opaque
   option keys `k0…` (`option-keys.ts`); translate keys back with `responseFromKeys`.
   Timing rules: `src/lib/domain/timing.ts`; shuffling: `src/lib/domain/shuffle.ts`.
+- Grading: the pure engine is `src/lib/domain/grading.ts` (numeric answers via
+  `src/lib/domain/decimal.ts`, never floats). `src/features/grading/grading-service.ts` stores
+  grades (`gradeLocked` needs the attempt row lock; `ensureResults` grades anything missed).
+  Finalising an attempt grades it afterwards, never inside the closing transaction.
+- Results: release and review rules are `src/lib/results/visibility.ts`; students only get
+  `toReviewItem` (`src/lib/results/review.ts`), which adds the answer key only when allowed.
+- The seed simulates finished attempts for the closed diagnostic (`prisma/seed-attempts.ts`).
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.

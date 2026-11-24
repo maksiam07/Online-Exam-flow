@@ -41,7 +41,10 @@ export type AuditAction =
   | "group.members_add"
   | "group.members_remove"
   | "attempt.start"
-  | "attempt.submit";
+  | "attempt.submit"
+  | "answer.grade"
+  | "exam.results_release"
+  | "exam.results_withdraw";
 
 export type AuditEntry = {
   actorId?: string | null;

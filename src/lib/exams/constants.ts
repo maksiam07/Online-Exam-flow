@@ -12,13 +12,13 @@ export const REVIEW_MODES = ["NONE", "RESPONSES", "FULL"] as const satisfies rea
 export const RESULTS_VISIBILITY_LABEL: Record<ResultsVisibility, string> = {
   IMMEDIATE: "Immediately after submitting",
   AFTER_CLOSE: "When the exam window closes",
-  MANUAL: "When I publish them",
+  MANUAL: "When I release them",
 };
 
 export const REVIEW_MODE_LABEL: Record<ReviewMode, string> = {
   NONE: "Score only",
   RESPONSES: "Score and their own answers",
-  FULL: "Score, answers, correct answers and explanations",
+  FULL: "Score, answers, and (after the window closes) correct answers and explanations",
 };
 
 export const EXAM_LIMITS = {

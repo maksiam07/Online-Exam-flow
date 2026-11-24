@@ -25,6 +25,8 @@ export type SeedExam = {
   rules: Array<{ count: number; marksEach: string; difficulty?: Difficulty; topic?: string }>;
   groupCodes: string[];
   publish: boolean;
+  /** Past exams only: finished attempts for these students (indexes into the seed's student list). */
+  simulate?: { studentIndexes: number[]; gradeEssaysFor: number };
 };
 
 const db = (n: number) => `seed-bank-cse201-core-q${String(n).padStart(2, "0")}`;
@@ -83,15 +85,18 @@ export const SEED_EXAMS: SeedExam[] = [
     startsInHours: -24 * 10,
     endsInHours: -24 * 3,
     durationMinutes: 30,
-    passMarks: "4",
+    passMarks: "9",
     negativeMarkPercent: "0",
     maxAttempts: 1,
     resultsVisibility: "MANUAL",
     reviewMode: "FULL",
-    fixed: [db(1), db(2), db(4), db(14), db(20), db(27)],
+    fixed: [db(1), db(2), db(4), db(14), db(20), db(27), db(6)],
     rules: [],
     groupCodes: ["CSE-3A"],
     publish: true,
+    // Seven of the eight CSE-3A students took it; four essays are already graded, the rest
+    // wait in the teacher's grading queue, and results are not released yet.
+    simulate: { studentIndexes: [0, 1, 2, 3, 4, 5, 6], gradeEssaysFor: 4 },
   },
   {
     id: "seed-exam-mat101-limits",

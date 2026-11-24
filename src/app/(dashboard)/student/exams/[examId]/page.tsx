@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckCircle2Icon, InfoIcon, PlayIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckCircle2Icon, InfoIcon, PlayIcon, TrophyIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,6 +18,7 @@ import {
 import { StartAttemptButton } from "@/features/attempts/components/start-attempt-button";
 import { getStudentExamLobby } from "@/features/attempts/queries";
 import { ExamPhaseBadge } from "@/features/exams/components/exam-phase-badge";
+import { getLobbyScores, type ResultView } from "@/features/results/queries";
 import { requireRole } from "@/lib/rbac/guards";
 import { firstParam } from "@/lib/search-params";
 
@@ -35,6 +36,37 @@ const STATUS_LABEL = {
   EXPIRED: "Time ran out",
 } as const;
 
+function AttemptResultCell({
+  attemptId,
+  inProgress,
+  result,
+}: {
+  attemptId: string;
+  inProgress: boolean;
+  result: ResultView | null;
+}) {
+  if (inProgress) return <span className="text-muted-foreground">—</span>;
+  return (
+    <Link
+      href={`/student/results/${attemptId}`}
+      className="tabular-nums underline-offset-4 hover:underline"
+    >
+      {result ? (
+        <>
+          <span className="font-medium">
+            {result.score} / {result.maxScore}
+          </span>
+          {result.status === "PROVISIONAL" ? (
+            <span className="text-muted-foreground"> (provisional)</span>
+          ) : null}
+        </>
+      ) : (
+        <span className="text-muted-foreground">Not released yet</span>
+      )}
+    </Link>
+  );
+}
+
 export default async function StudentExamPage({
   params,
   searchParams,
@@ -42,8 +74,11 @@ export default async function StudentExamPage({
   const user = await requireRole("STUDENT");
   const { examId } = await params;
   const submitted = firstParam(await searchParams, "submitted");
-  const lobby = await getStudentExamLobby(user.id, examId, new Date());
+  const now = new Date();
+  const lobby = await getStudentExamLobby(user.id, examId, now);
   if (!lobby) notFound();
+  // After the lobby query: it closes (and grades) any attempt whose time is up.
+  const scores = await getLobbyScores(user.id, examId, now);
   const { exam, phase, active, start, minutesIfStartedNow } = lobby;
   const justSubmitted = submitted
     ? exam.attempts.find((a) => a.id === submitted && a.status !== "IN_PROGRESS")
@@ -83,8 +118,16 @@ export default async function StudentExamPage({
                 : "Your exam has been submitted."}
             </p>
             <p className="text-muted-foreground">
-              Every answer saved before the deadline counts. {RESULTS_NOTE[exam.resultsVisibility]}
+              Every answer saved before the deadline counts.{" "}
+              {scores.released ? null : RESULTS_NOTE[exam.resultsVisibility]}
             </p>
+            {scores.released ? (
+              <Button asChild size="sm" className="mt-3">
+                <Link href={`/student/results/${justSubmitted.id}`}>
+                  <TrophyIcon aria-hidden /> See your result
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -155,6 +198,7 @@ export default async function StudentExamPage({
                       <TableHead>Status</TableHead>
                       <TableHead>Started</TableHead>
                       <TableHead className="hidden sm:table-cell">Submitted</TableHead>
+                      <TableHead>Result</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -183,6 +227,13 @@ export default async function StudentExamPage({
                           ) : (
                             "—"
                           )}
+                        </TableCell>
+                        <TableCell>
+                          <AttemptResultCell
+                            attemptId={a.id}
+                            inProgress={a.status === "IN_PROGRESS"}
+                            result={scores.byAttempt.get(a.id) ?? null}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}

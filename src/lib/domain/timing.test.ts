@@ -6,6 +6,7 @@ import {
   clockOffsetMs,
   computeDeadline,
   formatCountdown,
+  formatDuration,
   isPastGrace,
   remainingMs,
 } from "./timing";
@@ -80,5 +81,17 @@ describe("availableMinutes", () => {
   it("tells late starters how much time they will really have", () => {
     expect(availableMinutes(t("2026-12-01T10:40:00Z"), 60, t("2026-12-01T11:00:00Z"))).toBe(20);
     expect(availableMinutes(t("2026-12-01T09:00:00Z"), 60, t("2026-12-01T11:00:00Z"))).toBe(60);
+  });
+});
+
+describe("formatDuration", () => {
+  it.each([
+    [0, "0 s"],
+    [-5, "0 s"],
+    [44_600, "45 s"],
+    [185_000, "3 min 05 s"],
+    [3_720_000, "1 h 02 min"],
+  ])("%i ms → %s", (ms, text) => {
+    expect(formatDuration(ms)).toBe(text);
   });
 });
