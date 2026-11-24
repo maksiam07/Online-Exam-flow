@@ -54,7 +54,12 @@ describe("parseServerEnv", () => {
       /SMTP_USER is required[\s\S]*SMTP_PASS is required/,
     );
     expect(() =>
-      parseServerEnv({ ...base, EMAIL_PROVIDER: "smtp", SMTP_USER: "a@gmail.com", SMTP_PASS: "  " }),
+      parseServerEnv({
+        ...base,
+        EMAIL_PROVIDER: "smtp",
+        SMTP_USER: "a@gmail.com",
+        SMTP_PASS: "  ",
+      }),
     ).toThrow(/SMTP_PASS is required/);
     expect(() => parseServerEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(/RESEND_API_KEY/);
   });
