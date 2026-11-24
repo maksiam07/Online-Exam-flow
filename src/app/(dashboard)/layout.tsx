@@ -1,0 +1,80 @@
+import { Suspense } from "react";
+import { Brand } from "@/components/layout/brand";
+import { MobileNav } from "@/components/layout/mobile-nav";
+import { COMMON_NAV_ITEMS, NAV_ITEMS } from "@/components/layout/nav-config";
+import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { UserMenu } from "@/components/layout/user-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getCurrentUser } from "@/lib/rbac/guards";
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/rbac/permissions";
+
+/*
+ * The frame (sidebar, header) is static and prerendered. Everything that depends on the
+ * signed-in user reads the session inside its own <Suspense> boundary, as Cache Components
+ * requires; getCurrentUser() is request-cached, so the session is read only once.
+ */
+
+async function DesktopNav() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return <SidebarNav items={NAV_ITEMS[user.role]} secondary={COMMON_NAV_ITEMS} />;
+}
+
+async function MobileNavForUser() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return (
+    <MobileNav
+      items={NAV_ITEMS[user.role]}
+      secondary={COMMON_NAV_ITEMS}
+      home={ROLE_HOME[user.role]}
+    />
+  );
+}
+
+async function UserMenuForUser() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return <UserMenu name={user.name} email={user.email} roleLabel={ROLE_LABEL[user.role]} />;
+}
+
+function NavSkeleton() {
+  return (
+    <div className="flex flex-col gap-2 p-3" aria-hidden>
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className="h-9 w-full" />
+      ))}
+    </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
+        <div className="flex h-14 items-center border-b px-4">
+          <Brand href="/dashboard" />
+        </div>
+        <Suspense fallback={<NavSkeleton />}>
+          <DesktopNav />
+        </Suspense>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-8">
+          <Suspense fallback={<Skeleton className="size-9 md:hidden" />}>
+            <MobileNavForUser />
+          </Suspense>
+          <Brand href="/dashboard" className="md:hidden" />
+          <div className="flex-1" />
+          <Suspense fallback={<Skeleton className="h-9 w-36" />}>
+            <UserMenuForUser />
+          </Suspense>
+        </header>
+        <main id="main" className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

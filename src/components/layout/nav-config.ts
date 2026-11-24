@@ -1,0 +1,32 @@
+import type { RoleName } from "@/lib/rbac/permissions";
+
+/** Icon keys are strings so the config can be passed from Server to Client Components. */
+export type NavIcon =
+  | "dashboard"
+  | "users"
+  | "subjects"
+  | "groups"
+  | "reports"
+  | "audit"
+  | "settings"
+  | "questions"
+  | "exams"
+  | "grading"
+  | "results"
+  | "profile";
+
+export type NavItem = { href: string; label: string; icon: NavIcon };
+
+/**
+ * Sidebar entries per role. Items are added here as each phase ships its pages, so the
+ * navigation never links to a page that does not exist yet.
+ */
+export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
+  ADMIN: [{ href: "/admin", label: "Overview", icon: "dashboard" }],
+  TEACHER: [{ href: "/teacher", label: "Overview", icon: "dashboard" }],
+  STUDENT: [{ href: "/student", label: "My exams", icon: "dashboard" }],
+};
+
+export const COMMON_NAV_ITEMS: NavItem[] = [
+  { href: "/profile", label: "Profile", icon: "profile" },
+];

@@ -1,0 +1,266 @@
+%% Online Examination & Quiz System — Entity Relationship Diagram (Phase 0 draft)
+%% Enums are shown as the attribute type. Marks are stored as DECIMAL(6,2).
+erDiagram
+    Role ||--o{ User : "has"
+    User ||--o{ AuthToken : "owns"
+    Subject ||--o{ SubjectTeacher : "taught by"
+    User ||--o{ SubjectTeacher : "teaches"
+    Subject ||--o{ Topic : "contains"
+    Subject ||--o{ QuestionBank : "groups"
+    Subject |o--o{ Group : "has classes"
+    Subject ||--o{ Exam : "has"
+    User ||--o{ QuestionBank : "owns"
+    QuestionBank ||--o{ Question : "contains"
+    User ||--o{ Question : "authors"
+    Question ||--o{ Option : "has"
+    Question ||--o{ QuestionTopic : "tagged with"
+    Topic ||--o{ QuestionTopic : "tags"
+    User ||--o{ Group : "creates"
+    Group ||--o{ GroupMember : "has"
+    User ||--o{ GroupMember : "belongs to"
+    User ||--o{ Exam : "creates"
+    Exam ||--o{ ExamRule : "random rules"
+    Topic |o--o{ ExamRule : "filters"
+    QuestionBank |o--o{ ExamRule : "filters"
+    Exam ||--o{ ExamQuestion : "includes"
+    Question ||--o{ ExamQuestion : "snapshotted into"
+    ExamRule |o--o{ ExamQuestion : "pool of"
+    Exam ||--o{ ExamAssignment : "assigned via"
+    Group |o--o{ ExamAssignment : "target group"
+    User |o--o{ ExamAssignment : "target student"
+    Exam ||--o{ Attempt : "has"
+    User ||--o{ Attempt : "takes"
+    Attempt ||--o{ Answer : "contains"
+    ExamQuestion ||--o{ Answer : "answered by"
+    Attempt ||--o| Result : "produces"
+    Attempt ||--o{ ProctorEvent : "logs"
+    User |o--o{ AuditLog : "performs"
+    User ||--o{ Notification : "receives"
+    User |o--o{ SystemSetting : "last updated"
+
+    Role {
+        string id PK
+        RoleName name UK "ADMIN | TEACHER | STUDENT"
+        string description
+    }
+    User {
+        string id PK
+        string email UK "stored lowercased"
+        string name
+        string passwordHash "argon2id"
+        string roleId FK
+        datetime emailVerifiedAt "null = unverified"
+        UserStatus status "ACTIVE | SUSPENDED"
+        int sessionVersion "bump to revoke all sessions"
+        datetime lastLoginAt
+        datetime createdAt
+    }
+    AuthToken {
+        string id PK
+        string userId FK
+        TokenType type "EMAIL_VERIFICATION | PASSWORD_RESET"
+        string tokenHash UK "SHA-256; raw token only in the email"
+        datetime expiresAt
+        datetime usedAt
+    }
+    Subject {
+        string id PK
+        string code UK
+        string name
+        bool archived
+    }
+    SubjectTeacher {
+        string subjectId PK, FK
+        string teacherId PK, FK
+    }
+    Topic {
+        string id PK
+        string subjectId FK
+        string name "unique per subject"
+    }
+    Group {
+        string id PK
+        string name
+        string code UK
+        string subjectId FK "optional"
+        string createdById FK
+    }
+    GroupMember {
+        string groupId PK, FK
+        string studentId PK, FK
+        datetime joinedAt
+    }
+    QuestionBank {
+        string id PK
+        string subjectId FK
+        string ownerId FK
+        string name
+        BankVisibility visibility "PRIVATE | SHARED"
+    }
+    Question {
+        string id PK
+        string bankId FK
+        string authorId FK
+        QuestionType type "SINGLE | MULTIPLE | TRUE_FALSE | SHORT | NUMERIC | ESSAY"
+        string stem
+        string explanation
+        Difficulty difficulty "EASY | MEDIUM | HARD"
+        decimal defaultMarks
+        ScoringMode scoringMode "ALL_OR_NOTHING | PARTIAL (multiple choice)"
+        string[] acceptedAnswers "short answer only"
+        bool caseSensitive "short answer only"
+        decimal numericAnswer "numeric only"
+        decimal tolerance "numeric only, absolute"
+        bool archived
+        datetime updatedAt
+    }
+    Option {
+        string id PK
+        string questionId FK
+        string text
+        bool isCorrect "never sent to students"
+        int position
+    }
+    QuestionTopic {
+        string questionId PK, FK
+        string topicId PK, FK
+    }
+    Exam {
+        string id PK
+        string subjectId FK
+        string createdById FK
+        string title
+        string instructions
+        ExamStatus status "DRAFT | PUBLISHED | ARCHIVED"
+        int durationMinutes
+        datetime startsAt
+        datetime endsAt
+        decimal totalMarks "fixed at publish"
+        decimal passMarks
+        decimal negativeMarkPercent "0 = off"
+        bool shuffleQuestions
+        bool shuffleOptions
+        bool requireFullscreen
+        int maxAttempts
+        ResultsVisibility resultsVisibility "IMMEDIATE | AFTER_CLOSE | MANUAL"
+        ReviewMode reviewMode "NONE | RESPONSES | FULL"
+        datetime publishedAt
+        datetime resultsPublishedAt
+    }
+    ExamRule {
+        string id PK
+        string examId FK
+        string topicId FK "null = any topic"
+        string bankId FK "null = any usable bank"
+        Difficulty difficulty "null = any"
+        QuestionType type "null = any"
+        int count
+        decimal marksEach "same marks for every pick"
+        int position
+    }
+    ExamQuestion {
+        string id PK
+        string examId FK
+        string questionId FK
+        string ruleId FK "null = fixed question"
+        int position
+        decimal marks
+        json snapshot "frozen copy at publish; grading reads this"
+    }
+    ExamAssignment {
+        string id PK
+        string examId FK
+        string groupId FK "exactly one of groupId"
+        string studentId FK "or studentId (CHECK)"
+        string assignedById FK
+        datetime assignedAt
+    }
+    Attempt {
+        string id PK
+        string examId FK
+        string studentId FK
+        int attemptNo "UNIQUE(examId, studentId, attemptNo)"
+        AttemptStatus status "IN_PROGRESS | SUBMITTED | EXPIRED"
+        int seed "per-attempt shuffle seed"
+        datetime startedAt
+        datetime deadlineAt "min(startedAt + duration, endsAt)"
+        datetime submittedAt
+        SubmitReason submitReason "STUDENT | TIMEOUT | SYSTEM"
+        bool activeLock "true while IN_PROGRESS else NULL; UNIQUE(examId, studentId, activeLock)"
+        int flagCount
+        datetime lastSeenAt
+    }
+    Answer {
+        string id PK
+        string attemptId FK
+        string examQuestionId FK
+        int position "display order for this attempt"
+        string[] optionOrder "shuffled option ids"
+        json response "Zod-validated union per question type"
+        bool flagged "flag for review"
+        int revision "rejects out-of-order autosaves"
+        int timeSpentMs
+        decimal awardedMarks
+        GradingStatus gradingStatus "UNGRADED | AUTO | PENDING_MANUAL | MANUAL"
+        string feedback
+        string gradedById FK
+        datetime gradedAt
+    }
+    Result {
+        string id PK
+        string attemptId UK, FK
+        string examId FK "denormalized for reports"
+        string studentId FK "denormalized for reports"
+        decimal score
+        decimal maxScore
+        decimal percentage
+        bool passed
+        ResultStatus status "PROVISIONAL | FINAL"
+        int correctCount
+        int incorrectCount
+        int unansweredCount
+        datetime finalizedAt
+    }
+    ProctorEvent {
+        string id PK
+        string attemptId FK
+        ProctorEventType type "TAB_HIDDEN | WINDOW_BLUR | FULLSCREEN_EXIT"
+        datetime occurredAt "client clock"
+        datetime receivedAt "server clock"
+        int awayMs
+        int questionPosition
+    }
+    AuditLog {
+        string id PK
+        string actorId FK "null = system"
+        string action "e.g. exam.publish, user.role_change"
+        string entityType
+        string entityId
+        json metadata
+        string ip
+        string userAgent
+        datetime createdAt
+    }
+    Notification {
+        string id PK
+        string userId FK
+        NotificationType type "EXAM_ASSIGNED | EXAM_STARTING | RESULT_PUBLISHED"
+        string title
+        string body
+        string link
+        datetime readAt
+        EmailStatus emailStatus "PENDING | SENT | FAILED | SKIPPED"
+        string dedupeKey UK "makes sends idempotent"
+        datetime createdAt
+    }
+    SystemSetting {
+        string key PK
+        json value
+        string updatedById FK
+        datetime updatedAt
+    }
+    RateLimitBucket {
+        string key PK
+        datetime windowStart PK
+        int count
+    }

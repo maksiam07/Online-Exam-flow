@@ -1,0 +1,5 @@
+# Keep LF everywhere (Prettier, CI on Linux, shell scripts).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,588 @@
+// Online Examination & Quiz System — data model.
+// See docs/erd.mmd for the diagram. Marks use DECIMAL(6,2); the grading engine
+// converts them to integer hundredths so no floating-point error can creep in.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum RoleName {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum BankVisibility {
+  PRIVATE
+  SHARED
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  NUMERIC
+  ESSAY
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ScoringMode {
+  ALL_OR_NOTHING
+  PARTIAL
+}
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ResultsVisibility {
+  IMMEDIATE
+  AFTER_CLOSE
+  MANUAL
+}
+
+enum ReviewMode {
+  NONE
+  RESPONSES
+  FULL
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+enum SubmitReason {
+  STUDENT
+  TIMEOUT
+  SYSTEM
+}
+
+enum GradingStatus {
+  UNGRADED
+  AUTO
+  PENDING_MANUAL
+  MANUAL
+}
+
+enum ResultStatus {
+  PROVISIONAL
+  FINAL
+}
+
+enum ProctorEventType {
+  TAB_HIDDEN
+  WINDOW_BLUR
+  FULLSCREEN_EXIT
+}
+
+enum NotificationType {
+  EXAM_ASSIGNED
+  EXAM_STARTING
+  RESULT_PUBLISHED
+  SYSTEM
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// ─────────────────────── Identity & organisation ───────────────────────
+
+model Role {
+  id          String   @id @default(cuid())
+  name        RoleName @unique
+  description String
+  users       User[]
+}
+
+model User {
+  id              String     @id @default(cuid())
+  /// Always stored lowercased and trimmed.
+  email           String     @unique
+  name            String
+  /// argon2id hash; the plain password is never stored or logged.
+  passwordHash    String
+  roleId          String
+  role            Role       @relation(fields: [roleId], references: [id])
+  /// null until the user clicks the verification link.
+  emailVerifiedAt DateTime?
+  status          UserStatus @default(ACTIVE)
+  /// Embedded in the JWT; bumping it signs the user out everywhere.
+  sessionVersion  Int        @default(0)
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  authTokens           AuthToken[]
+  subjectsTaught       SubjectTeacher[]
+  questionBanks        QuestionBank[]
+  questionsAuthored    Question[]
+  groupsCreated        Group[]          @relation("GroupCreator")
+  groupMemberships     GroupMember[]
+  examsCreated         Exam[]
+  assignmentsAsStudent ExamAssignment[] @relation("AssignmentStudent")
+  assignmentsMade      ExamAssignment[] @relation("AssignmentAssigner")
+  attempts             Attempt[]
+  answersGraded        Answer[]         @relation("AnswerGrader")
+  results              Result[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  settingsUpdated      SystemSetting[]
+
+  @@index([roleId])
+  @@index([createdAt])
+}
+
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      TokenType
+  /// SHA-256 of the random token. The raw token exists only in the emailed link.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+}
+
+model Subject {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  description String?
+  archived    Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  teachers      SubjectTeacher[]
+  topics        Topic[]
+  questionBanks QuestionBank[]
+  groups        Group[]
+  exams         Exam[]
+}
+
+model SubjectTeacher {
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId  String
+  teacher    User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@id([subjectId, teacherId])
+  @@index([teacherId])
+}
+
+model Topic {
+  id        String  @id @default(cuid())
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  name      String
+
+  questions QuestionTopic[]
+  examRules ExamRule[]
+
+  @@unique([subjectId, name])
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  /// Short human-friendly code, e.g. "CSE-3A".
+  code        String   @unique
+  description String?
+  subjectId   String?
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User     @relation("GroupCreator", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  members     GroupMember[]
+  assignments ExamAssignment[]
+
+  @@index([createdById])
+  @@index([subjectId])
+}
+
+model GroupMember {
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+
+  @@id([groupId, studentId])
+  @@index([studentId])
+}
+
+// ─────────────────────────── Question bank ───────────────────────────
+
+model QuestionBank {
+  id          String         @id @default(cuid())
+  subjectId   String
+  subject     Subject        @relation(fields: [subjectId], references: [id])
+  ownerId     String
+  owner       User           @relation(fields: [ownerId], references: [id])
+  name        String
+  description String?
+  /// SHARED banks can be used (not edited) by other teachers of the same subject.
+  visibility  BankVisibility @default(PRIVATE)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  questions Question[]
+  examRules ExamRule[]
+
+  @@index([subjectId, visibility])
+  @@index([ownerId])
+}
+
+model Question {
+  id              String       @id @default(cuid())
+  bankId          String
+  bank            QuestionBank @relation(fields: [bankId], references: [id])
+  authorId        String
+  author          User         @relation(fields: [authorId], references: [id])
+  type            QuestionType
+  stem            String
+  explanation     String?
+  difficulty      Difficulty   @default(MEDIUM)
+  defaultMarks    Decimal      @db.Decimal(6, 2)
+  /// Only meaningful for MULTIPLE_CHOICE.
+  scoringMode     ScoringMode  @default(PARTIAL)
+  /// SHORT_ANSWER only: any of these (after normalisation) is correct.
+  acceptedAnswers String[]     @default([])
+  caseSensitive   Boolean      @default(false)
+  /// NUMERIC only.
+  numericAnswer   Decimal?     @db.Decimal(18, 6)
+  /// NUMERIC only: absolute tolerance, |response − answer| ≤ tolerance.
+  tolerance       Decimal?     @db.Decimal(18, 6)
+  archived        Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  options       Option[]
+  topics        QuestionTopic[]
+  examQuestions ExamQuestion[]
+
+  @@index([bankId, archived])
+  @@index([authorId])
+  @@index([type, difficulty])
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  /// Never serialised to students before submission.
+  isCorrect  Boolean  @default(false)
+  position   Int
+
+  @@index([questionId])
+}
+
+model QuestionTopic {
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  topicId    String
+  topic      Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, topicId])
+  @@index([topicId])
+}
+
+// ─────────────────────────────── Exams ───────────────────────────────
+
+model Exam {
+  id                  String            @id @default(cuid())
+  subjectId           String
+  subject             Subject           @relation(fields: [subjectId], references: [id])
+  createdById         String
+  createdBy           User              @relation(fields: [createdById], references: [id])
+  title               String
+  instructions        String?
+  status              ExamStatus        @default(DRAFT)
+  durationMinutes     Int
+  startsAt            DateTime
+  endsAt              DateTime
+  /// Computed and frozen at publish.
+  totalMarks          Decimal           @default(0) @db.Decimal(7, 2)
+  passMarks           Decimal           @default(0) @db.Decimal(7, 2)
+  /// Percentage of a question's marks deducted for a wrong, non-blank answer. 0 = off.
+  negativeMarkPercent Decimal           @default(0) @db.Decimal(5, 2)
+  shuffleQuestions    Boolean           @default(true)
+  shuffleOptions      Boolean           @default(true)
+  requireFullscreen   Boolean           @default(false)
+  maxAttempts         Int               @default(1)
+  resultsVisibility   ResultsVisibility @default(AFTER_CLOSE)
+  reviewMode          ReviewMode        @default(RESPONSES)
+  publishedAt         DateTime?
+  resultsPublishedAt  DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  rules         ExamRule[]
+  questions     ExamQuestion[]
+  assignments   ExamAssignment[]
+  attempts      Attempt[]
+  results       Result[]
+
+  @@index([createdById, status])
+  @@index([subjectId])
+  @@index([status, startsAt])
+}
+
+/// "Pick `count` questions matching these filters, each worth `marksEach`."
+model ExamRule {
+  id         String        @id @default(cuid())
+  examId     String
+  exam       Exam          @relation(fields: [examId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?        @relation(fields: [topicId], references: [id])
+  bankId     String?
+  bank       QuestionBank? @relation(fields: [bankId], references: [id])
+  difficulty Difficulty?
+  type       QuestionType?
+  count      Int
+  marksEach  Decimal       @db.Decimal(6, 2)
+  position   Int
+
+  poolQuestions ExamQuestion[]
+
+  @@index([examId])
+}
+
+model ExamQuestion {
+  id         String    @id @default(cuid())
+  examId     String
+  exam       Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question  @relation(fields: [questionId], references: [id])
+  /// null = a fixed question every student gets; otherwise part of this rule's pool.
+  ruleId     String?
+  rule       ExamRule? @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  position   Int
+  marks      Decimal   @db.Decimal(6, 2)
+  /// Frozen copy of the question (incl. answer key) taken at publish. Grading reads only this.
+  snapshot   Json?
+
+  answers Answer[]
+
+  @@unique([examId, questionId])
+  @@index([ruleId])
+  @@index([questionId])
+}
+
+/// Exactly one of groupId / studentId is set (CHECK constraint in the migration).
+model ExamAssignment {
+  id           String   @id @default(cuid())
+  examId       String
+  exam         Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  groupId      String?
+  group        Group?   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId    String?
+  student      User?    @relation("AssignmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  assignedById String
+  assignedBy   User     @relation("AssignmentAssigner", fields: [assignedById], references: [id])
+  assignedAt   DateTime @default(now())
+
+  @@unique([examId, groupId])
+  @@unique([examId, studentId])
+  @@index([groupId])
+  @@index([studentId])
+}
+
+// ───────────────────────────── Attempts ─────────────────────────────
+
+model Attempt {
+  id           String        @id @default(cuid())
+  examId       String
+  exam         Exam          @relation(fields: [examId], references: [id])
+  studentId    String
+  student      User          @relation(fields: [studentId], references: [id])
+  attemptNo    Int
+  status       AttemptStatus @default(IN_PROGRESS)
+  /// Seed for the deterministic per-attempt shuffle.
+  seed         Int
+  startedAt    DateTime      @default(now())
+  /// min(startedAt + duration, exam.endsAt), fixed when the attempt starts.
+  deadlineAt   DateTime
+  submittedAt  DateTime?
+  submitReason SubmitReason?
+  /// true while IN_PROGRESS, NULL afterwards. Postgres treats NULLs as distinct, so the
+  /// unique index below allows many finished attempts but only one in-progress attempt.
+  activeLock   Boolean?      @default(true)
+  flagCount    Int           @default(0)
+  lastSeenAt   DateTime?
+  userAgent    String?
+
+  answers       Answer[]
+  result        Result?
+  proctorEvents ProctorEvent[]
+
+  @@unique([examId, studentId, attemptNo])
+  @@unique([examId, studentId, activeLock])
+  @@index([studentId])
+  @@index([examId, status])
+  @@index([status, deadlineAt])
+}
+
+model Answer {
+  id             String        @id @default(cuid())
+  attemptId      String
+  attempt        Attempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  examQuestionId String
+  examQuestion   ExamQuestion  @relation(fields: [examQuestionId], references: [id])
+  /// Display order of this question within this attempt.
+  position       Int
+  /// Option ids in the order this student sees them.
+  optionOrder    String[]      @default([])
+  /// Validated by a Zod discriminated union keyed on the question type.
+  response       Json?
+  flagged        Boolean       @default(false)
+  /// Monotonic client revision; older autosaves arriving late are ignored.
+  revision       Int           @default(0)
+  timeSpentMs    Int           @default(0)
+  answeredAt     DateTime?
+  awardedMarks   Decimal?      @db.Decimal(6, 2)
+  gradingStatus  GradingStatus @default(UNGRADED)
+  feedback       String?
+  gradedById     String?
+  gradedBy       User?         @relation("AnswerGrader", fields: [gradedById], references: [id])
+  gradedAt       DateTime?
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([attemptId, examQuestionId])
+  @@unique([attemptId, position])
+  @@index([examQuestionId])
+  @@index([gradingStatus])
+}
+
+model Result {
+  id              String       @id @default(cuid())
+  attemptId       String       @unique
+  attempt         Attempt      @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  examId          String
+  exam            Exam         @relation(fields: [examId], references: [id])
+  studentId       String
+  student         User         @relation(fields: [studentId], references: [id])
+  score           Decimal      @db.Decimal(7, 2)
+  maxScore        Decimal      @db.Decimal(7, 2)
+  percentage      Decimal      @db.Decimal(5, 2)
+  passed          Boolean
+  status          ResultStatus
+  correctCount    Int          @default(0)
+  incorrectCount  Int          @default(0)
+  unansweredCount Int          @default(0)
+  finalizedAt     DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([examId])
+  @@index([studentId])
+}
+
+model ProctorEvent {
+  id               String           @id @default(cuid())
+  attemptId        String
+  attempt          Attempt          @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  type             ProctorEventType
+  /// Client clock (informational only).
+  occurredAt       DateTime
+  /// Server clock (authoritative).
+  receivedAt       DateTime         @default(now())
+  awayMs           Int?
+  questionPosition Int?
+
+  @@index([attemptId, receivedAt])
+}
+
+// ─────────────────────── Platform / operations ───────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  /// null = performed by the system (cron, lazy finalisation).
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Dotted verb, e.g. "auth.login_failed", "exam.publish", "user.role_change".
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([action])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  title       String
+  body        String
+  link        String?
+  readAt      DateTime?
+  emailStatus EmailStatus      @default(PENDING)
+  emailSentAt DateTime?
+  emailError  String?
+  /// e.g. "exam-assigned:<examId>:<userId>" — guarantees each notice is created/sent once.
+  dedupeKey   String           @unique
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([emailStatus])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
+}
+
+/// Fixed-window counters for rate limiting (serverless-safe, no Redis needed).
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}

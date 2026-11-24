@@ -1,0 +1,141 @@
+# ExamFlow — Approved Plan
+
+Approved by the project owner on 2026-11-24 (Phase 0, "approve defaults").
+This file is the reference for every later phase. Changes to stack, scope or data model need
+the owner's approval and are recorded in the decision log at the bottom.
+
+## Phases
+
+| Phase | Scope                                                         | Status                      |
+| ----- | ------------------------------------------------------------- | --------------------------- |
+| 0     | Plan: folder structure, ERD, routes, assumptions              | ✅ approved                 |
+| 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ done — awaiting approval |
+| 2     | Question bank + CSV/XLSX import/export                        | ⏳                          |
+| 3     | Exam builder, scheduling, assignment                          | ⏳                          |
+| 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ⏳                          |
+| 5     | Grading engine, results, manual grading queue                 | ⏳                          |
+| 6     | Analytics, exports, email notifications, admin dashboard      | ⏳                          |
+| 7     | Hardening: security review, performance, accessibility, tests | ⏳                          |
+| 8     | Deploy to Vercel, smoke-test production, docs                 | ⏳                          |
+
+Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
+branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
+
+## Stack
+
+Next.js 16 (App Router, Turbopack, Cache Components, `proxy.ts`), React 19, TypeScript strict ·
+Tailwind v4, shadcn/ui (Radix, "nova" preset) · Neon Postgres + Prisma 7 (`@prisma/adapter-neon`) ·
+Auth.js v5 credentials + JWT, argon2id (`@node-rs/argon2`) · Zod 4, React Hook Form · Resend ·
+papaparse, exceljs, `@react-pdf/renderer` · Recharts (lazy) · Vitest, Playwright + axe ·
+ESLint 9 flat config, Prettier, GitHub Actions CI · Vercel (Hobby).
+
+## Owner decisions (Phase 0 questions, defaults accepted)
+
+1. **Database:** a separate Neon project `online-quiz-dev` (region ap-southeast-1) for development
+   and tests, created via the Neon connector. Production uses a Neon database from the Vercel
+   Marketplace, provisioned in Phase 8.
+2. **Email:** Resend if a verifiable domain is available; otherwise Nodemailer + Gmail app password.
+   Development uses `EMAIL_PROVIDER=console`. _Open: owner to confirm whether a domain exists (Phase 6/8)._
+3. **Vercel plan:** Hobby. Cron runs once a day; "exam starting soon" becomes a next-24-hours digest.
+4. **Auth library:** keep Auth.js v5; verification, reset and rate limiting are built in-house.
+5. **Rate limiting:** Postgres table (`RateLimitBucket`), no extra service.
+
+## Architecture rules
+
+- Server Components by default; client components only for interactivity.
+- `proxy.ts` = optimistic redirects. Authorisation = `requireRole/requireUser` in pages and
+  `authorizeRequest` in Server Actions / Route Handlers, always re-reading the user from the DB.
+- Ownership is enforced inside queries (`where: { id, createdById: me }`).
+- Grading and answer keys never leave the server. Student DTOs are whitelist-serialised.
+- Correctness never depends on cron: expired attempts are finalised lazily on read/submit;
+  the daily cron is only a backup.
+
+## Folder structure
+
+```
+docs/            thesis notes, ERD (erd.mmd), this plan
+e2e/             Playwright specs (Phase 7)
+prisma/          schema.prisma, migrations/, seed.ts
+src/app/         (public)/ auth pages · (dashboard)/ admin|teacher|student|profile · (exam)/attempt (Phase 4) · api/
+src/features/    one folder per domain: actions.ts, queries.ts, components/
+src/components/  ui/ (shadcn), layout/, forms/, shared widgets
+src/lib/         auth/, rbac/, server/, email/, validation/, domain/ (pure grading/timing/shuffle/analytics)
+src/proxy.ts     optimistic route protection
+```
+
+## Route map
+
+Public: `/`, `/login`, `/register` (students only), `/verify-email`, `/forgot-password`, `/reset-password`.
+
+| Area    | Routes                                                                                                                                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin   | `/admin`, `/admin/users` (+`/new`, `/[id]`), `/admin/subjects` (+`/[id]`), `/admin/groups` (+`/[id]`), `/admin/reports`, `/admin/audit-log`, `/admin/settings`                                                                                        |
+| Teacher | `/teacher`, `/teacher/banks`, `/teacher/questions` (+`/new`, `/[id]/edit`, `/import`), `/teacher/groups`, `/teacher/exams` (+`/new`, `/[id]`, `/[id]/edit`, `/[id]/assign`, `/[id]/results` (+`/[attemptId]`), `/[id]/analytics`), `/teacher/grading` |
+| Student | `/student`, `/student/exams/[id]` (lobby), `/attempt/[attemptId]`, `/student/results` (+`/[attemptId]`)                                                                                                                                               |
+| Shared  | `/notifications`, `/profile`, `/dashboard` (redirects to role home)                                                                                                                                                                                   |
+
+API route handlers: `/api/auth/[...nextauth]`, `/api/attempts/[id]/{answers,events,submit,state}`,
+`/api/questions/{import,export,template}`, `/api/exams/[id]/results/export`,
+`/api/exams/[id]/analytics/export`, `/api/results/[attemptId]/pdf`, `/api/cron/daily`, `/api/health`.
+All other mutations are Server Actions.
+
+## RBAC matrix
+
+| Capability                                                      | Admin    | Teacher                                 | Student                 |
+| --------------------------------------------------------------- | -------- | --------------------------------------- | ----------------------- |
+| Users, roles, subjects, teacher assignment, settings, audit log | ✅       | –                                       | –                       |
+| Groups/classes                                                  | ✅ all   | ✅ own                                  | –                       |
+| Question banks                                                  | read all | ✅ own + reuse SHARED in their subjects | –                       |
+| Exams: build, schedule, assign                                  | read all | ✅ own, in assigned subjects            | –                       |
+| Results, analytics, exports                                     | ✅ all   | ✅ own exams                            | own results, per policy |
+| Manual grading                                                  | –        | ✅ own exams                            | –                       |
+| Take exams                                                      | –        | –                                       | ✅ assigned only        |
+
+Implemented as `PERMISSIONS` in `src/lib/rbac/permissions.ts`.
+
+## Grading rules (Phase 5)
+
+Penalty = exam `negativeMarkPercent` × question marks. Blank answers always score 0.
+
+| Type                            | Full marks when                                                                           | Non-blank wrong |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | --------------- |
+| Single choice / True-False      | selected = correct option                                                                 | −penalty        |
+| Multiple choice, all-or-nothing | selected set = correct set                                                                | −penalty        |
+| Multiple choice, partial        | `max(0, c/C − w/W) × marks`; if 0 → −penalty                                              |                 |
+| Short answer                    | normalised (trim, collapse spaces, NFKC, case-fold unless case-sensitive) ∈ accepted list | −penalty        |
+| Numeric                         | `                                                                                         | x − answer      | ≤ tolerance` | −penalty |
+| Essay                           | teacher grades 0..marks; result PROVISIONAL until graded                                  | –               |
+
+Total floored at 0. Arithmetic in integer hundredths. Difficulty p = mean(awarded/marks);
+discrimination D = p(top 27%) − p(bottom 27%); "insufficient data" below 10 students.
+
+## Assumptions
+
+1. One role per user. Public sign-up creates students; admins create teachers/admins and can
+   disable sign-up. Email verification is required before first login. Demo accounts use `*.test`.
+2. Teachers own what they create; SHARED banks are reusable within a subject; admins read all.
+3. Exams: DRAFT → PUBLISHED → ARCHIVED; upcoming/open/closed derive from the window. Questions
+   and marks lock once attempts exist; questions are snapshotted into the exam at publish.
+4. Random rules draw from a pool fixed at publish; each attempt samples with its own seed;
+   every pick in a rule has equal marks.
+5. Deadline = min(startedAt + duration, endsAt); late starters get the remainder (lobby warns);
+   saves later than deadline + 5 s are rejected.
+6. Results visibility IMMEDIATE | AFTER_CLOSE | MANUAL; review NONE | RESPONSES | FULL
+   (default AFTER_CLOSE + RESPONSES). Class stats use each student's best attempt.
+7. Negative marking per exam (% of question marks), off by default; totals never below 0.
+8. Times stored in UTC, shown in the viewer's timezone; emails use the system timezone setting.
+9. Imports ≤ 2 MB / 1,000 rows; per-row errors; valid rows imported in one transaction.
+10. Passwords 8–128 characters, no composition rules. English UI. Essays included in the MVP.
+11. Working name "ExamFlow" (`src/lib/config.ts`).
+
+## Decision log
+
+| Date       | Decision                                                             | Why                                                                                    |
+| ---------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 2026-11-24 | Keep **Cache Components** (Next 16.4 default)                        | Future default; per-segment `loading.tsx` + Suspense gives streaming dashboards.       |
+| 2026-11-24 | CSP via headers with `script-src 'unsafe-inline'` (no nonces)        | Nonce CSP is incompatible with partial prerendering; all other directives locked down. |
+| 2026-11-24 | Pin **Prisma 7.10.1**                                                | npm `latest` tag pointed at a Prisma 8 release candidate.                              |
+| 2026-11-24 | Env names `DATABASE_URL` (pooled) / `DATABASE_URL_UNPOOLED` (direct) | Match what the Vercel Neon integration injects.                                        |
+| 2026-11-24 | Email verification and password reset require a button press (POST)  | Mail scanners pre-fetching links cannot consume tokens.                                |
+| 2026-11-24 | `sessionVersion` on User                                             | Lets role changes, suspension and password changes revoke JWT sessions immediately.    |
+| 2026-11-24 | `activeLock` + unique index for one active attempt                   | Schema-native (no raw partial index), enforced by Postgres.                            |

@@ -1,0 +1,46 @@
+/** Pure helpers for fixed-window rate limiting (tested in isolation). */
+
+export type RateLimitRule = {
+  /** Max requests allowed per window. */
+  limit: number;
+  /** Window length in seconds. */
+  windowSeconds: number;
+};
+
+export function windowStartFor(now: Date, windowSeconds: number): Date {
+  const windowMs = windowSeconds * 1000;
+  return new Date(Math.floor(now.getTime() / windowMs) * windowMs);
+}
+
+export type RateLimitResult = {
+  ok: boolean;
+  remaining: number;
+  /** Seconds until the current window resets (0 when allowed). */
+  retryAfterSeconds: number;
+};
+
+export function evaluateRateLimit(
+  count: number,
+  rule: RateLimitRule,
+  windowStart: Date,
+  now: Date,
+): RateLimitResult {
+  const ok = count <= rule.limit;
+  const resetAt = windowStart.getTime() + rule.windowSeconds * 1000;
+  return {
+    ok,
+    remaining: Math.max(0, rule.limit - count),
+    retryAfterSeconds: ok ? 0 : Math.max(1, Math.ceil((resetAt - now.getTime()) / 1000)),
+  };
+}
+
+/** Central catalogue so limits are reviewable in one place. */
+export const RATE_LIMITS = {
+  loginPerIp: { limit: 20, windowSeconds: 15 * 60 },
+  loginPerEmail: { limit: 5, windowSeconds: 15 * 60 },
+  registerPerIp: { limit: 5, windowSeconds: 60 * 60 },
+  emailLinkPerIp: { limit: 5, windowSeconds: 15 * 60 },
+  emailLinkPerEmail: { limit: 3, windowSeconds: 15 * 60 },
+  tokenConsumePerIp: { limit: 20, windowSeconds: 15 * 60 },
+  changePasswordPerUser: { limit: 5, windowSeconds: 15 * 60 },
+} as const satisfies Record<string, RateLimitRule>;
