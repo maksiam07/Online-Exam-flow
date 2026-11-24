@@ -5,3 +5,9 @@ export function firstParam(params: SearchParams, key: string): string | undefine
   const value = params[key];
   return Array.isArray(value) ? value[0] : value;
 }
+
+/** `?page=` as a positive integer (1 when missing or invalid), capped at `max`. */
+export function pageParam(params: SearchParams, max = 10_000): number {
+  const raw = Number(firstParam(params, "page"));
+  return Number.isInteger(raw) && raw >= 1 ? Math.min(raw, max) : 1;
+}

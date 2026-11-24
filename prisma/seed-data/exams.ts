@@ -94,9 +94,10 @@ export const SEED_EXAMS: SeedExam[] = [
     rules: [],
     groupCodes: ["CSE-3A"],
     publish: true,
-    // Seven of the eight CSE-3A students took it; four essays are already graded, the rest
-    // wait in the teacher's grading queue, and results are not released yet.
-    simulate: { studentIndexes: [0, 1, 2, 3, 4, 5, 6], gradeEssaysFor: 4 },
+    // Eleven of the twelve CSE-3A students took it (enough for the discrimination index,
+    // which needs 10); nine essays are already graded, the rest wait in the teacher's grading
+    // queue, and results are not released yet.
+    simulate: { studentIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], gradeEssaysFor: 9 },
   },
   {
     id: "seed-exam-mat101-limits",

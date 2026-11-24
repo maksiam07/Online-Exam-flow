@@ -1,6 +1,8 @@
 "use server";
 
 import { Prisma } from "@/generated/prisma/client";
+import { notifyExamAssigned } from "@/features/notifications/notification-service";
+import { notifyAfterResponse } from "@/features/notifications/queue";
 import { parseEmailList } from "@/lib/groups/emails";
 import type { CurrentUser } from "@/lib/rbac/access";
 import { authorizeRequest } from "@/lib/rbac/guards";
@@ -12,15 +14,17 @@ import { groupInputSchema, type GroupInput } from "@/lib/validation/group";
 
 const NOT_FOUND = "This class no longer exists or you do not manage it.";
 
+/** Teachers manage the classes they created; admins manage every class. */
 async function authorizeTeacher(): Promise<
   { ok: true; user: CurrentUser } | { ok: false; result: ActionResult<never> }
 > {
   const authz = await authorizeRequest({ permission: "group:manage" });
   if (!authz.ok) return { ok: false, result: failure(authz.error) };
-  // Admins manage classes from the admin area (Phase 6); this area is for teachers.
-  if (authz.user.role !== "TEACHER")
-    return { ok: false, result: failure("Only teachers manage classes here.") };
   return { ok: true, user: authz.user };
+}
+
+function manageable(user: CurrentUser, groupId: string) {
+  return user.role === "ADMIN" ? { id: groupId } : { id: groupId, createdById: user.id };
 }
 
 async function log(
@@ -43,6 +47,12 @@ async function log(
 
 async function checkSubject(user: CurrentUser, subjectId: string | undefined) {
   if (!subjectId) return null;
+  if (user.role === "ADMIN") {
+    const exists = await db.subject.findUnique({ where: { id: subjectId }, select: { id: true } });
+    return exists
+      ? null
+      : failure("Please correct the highlighted fields.", { subjectId: ["Unknown subject"] });
+  }
   const teaches = await db.subjectTeacher.findUnique({
     where: { subjectId_teacherId: { subjectId, teacherId: user.id } },
   });
@@ -94,7 +104,7 @@ export async function updateGroupAction(groupId: string, input: GroupInput): Pro
   const parsed = parseInput(groupInputSchema, input);
   if (!parsed.ok) return parsed.result;
   const group = await db.group.findFirst({
-    where: { id: groupId, createdById: auth.user.id },
+    where: manageable(auth.user, groupId),
     select: { id: true },
   });
   if (!group) return failure(NOT_FOUND);
@@ -123,7 +133,7 @@ export async function deleteGroupAction(groupId: string): Promise<ActionResult> 
   const auth = await authorizeTeacher();
   if (!auth.ok) return auth.result;
   const group = await db.group.findFirst({
-    where: { id: groupId, createdById: auth.user.id },
+    where: manageable(auth.user, groupId),
     select: { code: true, _count: { select: { assignments: true } } },
   });
   if (!group) return failure(NOT_FOUND);
@@ -142,7 +152,7 @@ export async function addGroupMembersAction(
   const auth = await authorizeTeacher();
   if (!auth.ok) return auth.result;
   const group = await db.group.findFirst({
-    where: { id: groupId, createdById: auth.user.id },
+    where: manageable(auth.user, groupId),
     select: { id: true },
   });
   if (!group) return failure(NOT_FOUND);
@@ -165,7 +175,19 @@ export async function addGroupMembersAction(
     data: students.map((s) => ({ groupId, studentId: s.id })),
     skipDuplicates: true,
   });
-  if (count > 0) await log(auth.user, "group.members_add", groupId, { added: count });
+  if (count > 0) {
+    await log(auth.user, "group.members_add", groupId, { added: count });
+    // New members get the class's open exams like everyone else.
+    notifyAfterResponse("exam assigned", async (now) => {
+      const exams = await db.exam.findMany({
+        where: { status: "PUBLISHED", endsAt: { gt: now }, assignments: { some: { groupId } } },
+        select: { id: true },
+      });
+      const ids: string[] = [];
+      for (const exam of exams) ids.push(...(await notifyExamAssigned(db, exam.id, now)));
+      return ids;
+    });
+  }
   const parts = [`Added ${count} student${count === 1 ? "" : "s"}.`];
   if (students.length > count) parts.push(`${students.length - count} already in the class.`);
   if (notFound.length) parts.push(`No student account for: ${notFound.join(", ")}.`);
@@ -180,7 +202,7 @@ export async function removeGroupMemberAction(
   const auth = await authorizeTeacher();
   if (!auth.ok) return auth.result;
   const group = await db.group.findFirst({
-    where: { id: groupId, createdById: auth.user.id },
+    where: manageable(auth.user, groupId),
     select: { id: true },
   });
   if (!group) return failure(NOT_FOUND);

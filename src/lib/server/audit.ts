@@ -44,7 +44,20 @@ export type AuditAction =
   | "attempt.submit"
   | "answer.grade"
   | "exam.results_release"
-  | "exam.results_withdraw";
+  | "exam.results_withdraw"
+  | "result.export"
+  | "analytics.export"
+  | "user.create"
+  | "user.role_change"
+  | "user.suspend"
+  | "user.reactivate"
+  | "user.invite_sent"
+  | "user.subjects_change"
+  | "subject.create"
+  | "subject.update"
+  | "subject.teachers_change"
+  | "settings.update"
+  | "system.cron";
 
 export type AuditEntry = {
   actorId?: string | null;

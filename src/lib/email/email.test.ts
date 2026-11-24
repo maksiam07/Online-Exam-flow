@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { isUndeliverableAddress } from "./deliverability";
-import { escapeHtml, passwordResetEmail, verificationEmail } from "./templates";
+import {
+  escapeHtml,
+  inviteEmail,
+  notificationEmail,
+  passwordResetEmail,
+  verificationEmail,
+} from "./templates";
 
 describe("isUndeliverableAddress", () => {
   it.each([
@@ -40,5 +46,36 @@ describe("email templates", () => {
     expect(email.text).toContain(url);
     expect(email.html).toContain(url);
     expect(email.subject).toMatch(/reset/i);
+  });
+});
+
+describe("notification and invite emails", () => {
+  it("escapes the title and every body line and keeps the link", () => {
+    const email = notificationEmail({
+      name: "Ana",
+      title: "New exam: <b>SQL</b>",
+      body: "Opens <soon>\n\nCloses later",
+      url: "https://app.test/student/exams/1",
+      cta: "Open exam",
+    });
+    expect(email.subject).toBe("New exam: <b>SQL</b>");
+    expect(email.html).toContain("New exam: &lt;b&gt;SQL&lt;/b&gt;");
+    expect(email.html).toContain('<p style="margin:0 0 8px">Opens &lt;soon&gt;</p>');
+    expect(email.html).toContain("Closes later");
+    expect(email.text).toContain("Open exam: https://app.test/student/exams/1");
+  });
+
+  it("invites with the role, the inviter and the expiry", () => {
+    const email = inviteEmail({
+      name: "Tom",
+      role: "Teacher",
+      invitedBy: "Admin <x>",
+      url: "https://app.test/reset-password?token=t&invite=1",
+      days: 7,
+    });
+    expect(email.html).toContain("Admin &lt;x&gt;");
+    expect(email.text).toContain("Teacher");
+    expect(email.text).toContain("7 days");
+    expect(email.text).toContain("https://app.test/reset-password?token=t&invite=1");
   });
 });

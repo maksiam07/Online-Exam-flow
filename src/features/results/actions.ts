@@ -1,5 +1,7 @@
 "use server";
 
+import { notifyResultsPublished } from "@/features/notifications/notification-service";
+import { notifyAfterResponse } from "@/features/notifications/queue";
 import { setManualGrade } from "@/features/grading/grading-service";
 import { centsToMarks, marksToCents } from "@/lib/domain/marks";
 import { ownedExamWhere } from "@/lib/exams/access";
@@ -145,6 +147,9 @@ async function setResultsReleased(examId: string, release: boolean): Promise<Act
     ip,
     userAgent,
   });
+  if (release) {
+    notifyAfterResponse("results published", (at) => notifyResultsPublished(db, exam.id, at));
+  }
   return success(
     null,
     release

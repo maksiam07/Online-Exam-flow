@@ -25,6 +25,8 @@ import {
   type ExamSettingsInput,
 } from "@/lib/validation/exam";
 import { marksSchema } from "@/lib/validation/question";
+import { notifyExamAssigned } from "@/features/notifications/notification-service";
+import { notifyAfterResponse } from "@/features/notifications/queue";
 import { publishExam, unpublishExam } from "./publish-service";
 import {
   assignableGroupsWhere,
@@ -470,6 +472,7 @@ export async function publishExamAction(examId: string): Promise<ActionResult> {
     };
   }
   await log(auth.user, "exam.publish", examId, { totalMarks: outcome.totalMarks });
+  notifyAfterResponse("exam assigned", (now) => notifyExamAssigned(db, examId, now));
   return success(
     null,
     `Published. Each attempt has ${outcome.questionsPerAttempt} questions worth ${outcome.totalMarks} marks.`,
@@ -532,6 +535,9 @@ export async function assignGroupsAction(
     skipDuplicates: true,
   });
   await log(auth.user, "exam.assign", examId, { groups: groups.map((g) => g.id) });
+  if (count > 0) {
+    notifyAfterResponse("exam assigned", (now) => notifyExamAssigned(db, examId, now));
+  }
   return success(
     { added: count },
     count === 0 ? "Already assigned." : `Assigned to ${count} class${count === 1 ? "" : "es"}.`,
@@ -565,7 +571,10 @@ export async function assignStudentsByEmailAction(
     data: students.map((s) => ({ examId, studentId: s.id, assignedById: auth.user.id })),
     skipDuplicates: true,
   });
-  if (count > 0) await log(auth.user, "exam.assign", examId, { students: count });
+  if (count > 0) {
+    await log(auth.user, "exam.assign", examId, { students: count });
+    notifyAfterResponse("exam assigned", (now) => notifyExamAssigned(db, examId, now));
+  }
   const parts = [`Assigned ${count} student${count === 1 ? "" : "s"}.`];
   if (notFound.length) parts.push(`No active student account for: ${notFound.join(", ")}.`);
   if (invalid.length) parts.push(`Not valid email addresses (skipped): ${invalid.join(", ")}.`);

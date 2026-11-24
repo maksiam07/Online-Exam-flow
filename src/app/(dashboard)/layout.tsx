@@ -5,6 +5,8 @@ import { COMMON_NAV_ITEMS, NAV_ITEMS } from "@/components/layout/nav-config";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { countUnreadNotifications } from "@/features/notifications/queries";
 import { getCurrentUser } from "@/lib/rbac/guards";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/rbac/permissions";
 
@@ -38,6 +40,12 @@ async function UserMenuForUser() {
   return <UserMenu name={user.name} email={user.email} roleLabel={ROLE_LABEL[user.role]} />;
 }
 
+async function NotificationBellForUser() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return <NotificationBell unread={await countUnreadNotifications(user.id)} />;
+}
+
 function NavSkeleton() {
   return (
     <div className="flex flex-col gap-2 p-3" aria-hidden>
@@ -67,6 +75,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </Suspense>
           <Brand href="/dashboard" className="md:hidden" />
           <div className="flex-1" />
+          <Suspense fallback={<Skeleton className="size-9" />}>
+            <NotificationBellForUser />
+          </Suspense>
           <Suspense fallback={<Skeleton className="h-9 w-36" />}>
             <UserMenuForUser />
           </Suspense>

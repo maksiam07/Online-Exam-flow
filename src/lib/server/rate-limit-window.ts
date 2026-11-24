@@ -47,4 +47,6 @@ export const RATE_LIMITS = {
   answersPerAttempt: { limit: 900, windowSeconds: 10 * 60 },
   eventsPerAttempt: { limit: 200, windowSeconds: 10 * 60 },
   startPerUser: { limit: 30, windowSeconds: 10 * 60 },
+  // Admin invitations and password-reset emails sent on someone's behalf.
+  adminEmailsPerAdmin: { limit: 60, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

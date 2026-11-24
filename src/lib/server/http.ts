@@ -17,11 +17,15 @@ export function authErrorStatus(reason: "UNAUTHENTICATED" | "FORBIDDEN"): number
 }
 
 /** RFC 6266 attachment header with an ASCII-safe filename. */
-export function attachmentHeaders(filename: string, contentType: string): HeadersInit {
+export function attachmentHeaders(
+  filename: string,
+  contentType: string,
+  disposition: "attachment" | "inline" = "attachment",
+): HeadersInit {
   const safe = filename.replace(/[^\w.\-]+/g, "_");
   return {
     "Content-Type": contentType,
-    "Content-Disposition": `attachment; filename="${safe}"`,
+    "Content-Disposition": `${disposition}; filename="${safe}"`,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   };

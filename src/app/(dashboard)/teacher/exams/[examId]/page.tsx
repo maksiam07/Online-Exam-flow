@@ -1,4 +1,4 @@
-import { PencilIcon, TrophyIcon, UsersRoundIcon } from "lucide-react";
+import { ChartColumnIcon, PencilIcon, TrophyIcon, UsersRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +46,13 @@ export default async function ExamOverviewPage({ params }: PageProps<"/teacher/e
               <Button asChild variant="outline">
                 <Link href={`/teacher/exams/${exam.id}/results`}>
                   <TrophyIcon aria-hidden /> Results
+                </Link>
+              </Button>
+            ) : null}
+            {exam.status !== "DRAFT" ? (
+              <Button asChild variant="outline">
+                <Link href={`/teacher/exams/${exam.id}/analytics`}>
+                  <ChartColumnIcon aria-hidden /> Analytics
                 </Link>
               </Button>
             ) : null}

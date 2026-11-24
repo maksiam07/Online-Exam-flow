@@ -2,6 +2,7 @@
 
 import {
   BarChart3Icon,
+  BellIcon,
   BookOpenIcon,
   ClipboardCheckIcon,
   FileQuestionIcon,
@@ -35,6 +36,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   grading: ClipboardCheckIcon,
   results: TrophyIcon,
   profile: UserCircleIcon,
+  notifications: BellIcon,
 };
 
 function isActive(pathname: string, href: string, isRoot: boolean): boolean {

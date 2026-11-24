@@ -83,7 +83,7 @@ const GROUPS = [
     name: "CSE 3rd Year — Section A",
     subjectCode: "CSE-201",
     ownerEmail: "teacher@examflow.test",
-    memberIndexes: [0, 1, 2, 3, 4, 5, 6, 7],
+    memberIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   },
   {
     code: "MATH-1B",

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, EyeOffIcon, HourglassIcon, InfoIcon } from "lucide-react";
+import { ArrowLeftIcon, DownloadIcon, EyeOffIcon, HourglassIcon, InfoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ReviewQuestion } from "@/features/results/components/review-question";
 import { ScoreSummary } from "@/features/results/components/score-summary";
@@ -63,6 +64,15 @@ export default async function StudentResultPage({
               ) : null}
             </span>
           </span>
+        }
+        actions={
+          result ? (
+            <Button asChild variant="outline">
+              <a href={`/api/results/${attempt.id}/pdf`}>
+                <DownloadIcon aria-hidden /> Download PDF
+              </a>
+            </Button>
+          ) : null
         }
       />
 

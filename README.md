@@ -4,12 +4,12 @@ An online examination platform with server-side auto-grading, built as a univers
 project. Teachers build question banks and schedule exams; students take them in a resilient,
 timed interface; the server grades instantly and produces analytics.
 
-> **Status:** Phase 5 of 8 complete — foundation, authentication, RBAC, question banks with
-> CSV/Excel import/export, the exam builder (fixed questions, random rules, scheduling,
-> publishing, assignment to classes), the exam-taking engine (per-attempt shuffling,
-> server-synced timer, autosave with offline queue, resume, auto-submit, integrity events) and
-> grading (auto-grading with partial credit and negative marking, results with release rules,
-> teacher review, manual grading queue). Analytics, exports and email arrive in Phase 6. See
+> **Status:** Phase 6 of 8 complete — foundation, authentication, RBAC, question banks with
+> CSV/Excel import/export, the exam builder, the exam-taking engine, auto-grading with results
+> and a manual grading queue, and now analytics (score distribution, difficulty and
+> discrimination per question, answer-choice and topic breakdowns), CSV/Excel/PDF exports,
+> in-app and email notifications, a daily maintenance job and the admin area (users, subjects,
+> classes, reports, audit log, settings). Hardening and deployment follow. See
 > [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Tech stack
@@ -39,8 +39,14 @@ All use the password you set in `SEED_DEMO_PASSWORD`:
 | Teacher | `teacher@examflow.test` |
 | Student | `student@examflow.test` |
 
-With `EMAIL_PROVIDER=console`, verification and password-reset emails (including their links)
-are printed in the terminal running `npm run dev`.
+With `EMAIL_PROVIDER=console`, every email (verification, password reset, invitations and
+notifications, including their links) is printed in the terminal running `npm run dev`.
+
+The daily maintenance job can be run by hand while the dev server is up:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily
+```
 
 ## Scripts
 

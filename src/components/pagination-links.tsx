@@ -20,7 +20,7 @@ export function PaginationLinks({
   return (
     <nav aria-label="Pagination" className="mt-4 flex items-center justify-between gap-4 text-sm">
       <p className="text-muted-foreground">
-        {total} {noun} · page {page} of {pageCount}
+        {total} {total === 1 ? noun.replace(/s$/, "") : noun} · page {page} of {pageCount}
       </p>
       <div className="flex gap-2">
         {page > 1 ? (

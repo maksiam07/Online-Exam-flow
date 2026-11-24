@@ -24,3 +24,29 @@ export async function getSetting<K extends SettingKey>(key: K): Promise<SettingV
   const parsed = definition.schema.safeParse(row.value);
   return (parsed.success ? parsed.data : definition.defaultValue) as SettingValue<K>;
 }
+
+/** All settings at once (one query), with defaults for missing or malformed rows. */
+export async function getAllSettings(): Promise<{ [K in SettingKey]: SettingValue<K> }> {
+  const rows = await db.systemSetting.findMany();
+  const byKey = new Map(rows.map((r) => [r.key, r.value]));
+  const result = {} as Record<SettingKey, unknown>;
+  for (const key of Object.keys(SETTING_DEFINITIONS) as SettingKey[]) {
+    const definition = SETTING_DEFINITIONS[key];
+    const parsed = definition.schema.safeParse(byKey.get(key));
+    result[key] = parsed.success ? parsed.data : definition.defaultValue;
+  }
+  return result as { [K in SettingKey]: SettingValue<K> };
+}
+
+export async function setSetting<K extends SettingKey>(
+  key: K,
+  value: SettingValue<K>,
+  updatedById: string,
+): Promise<void> {
+  const parsed = SETTING_DEFINITIONS[key].schema.parse(value);
+  await db.systemSetting.upsert({
+    where: { key },
+    create: { key, value: parsed, updatedById },
+    update: { value: parsed, updatedById },
+  });
+}

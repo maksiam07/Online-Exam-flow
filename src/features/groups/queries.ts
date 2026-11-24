@@ -24,7 +24,7 @@ export async function listTeacherGroups(user: CurrentUser) {
 
 export async function getGroupForManage(user: CurrentUser, groupId: string) {
   const group = await db.group.findFirst({
-    where: { id: groupId, createdById: user.id },
+    where: user.role === "ADMIN" ? { id: groupId } : { id: groupId, createdById: user.id },
     select: {
       id: true,
       name: true,
@@ -46,3 +46,19 @@ export async function getGroupForManage(user: CurrentUser, groupId: string) {
 }
 
 export type ManagedGroup = NonNullable<Awaited<ReturnType<typeof getGroupForManage>>>;
+
+/** Every class, for the admin area. */
+export function listAllGroups() {
+  return db.group.findMany({
+    orderBy: [{ name: "asc" }],
+    take: 1000,
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      createdBy: { select: { name: true } },
+      subject: { select: { code: true, name: true } },
+      _count: { select: { members: true, assignments: true } },
+    },
+  });
+}

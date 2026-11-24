@@ -9,13 +9,21 @@ import {
 } from "@/lib/auth/tokens";
 import { db } from "@/lib/server/db";
 
-/** Issues a fresh single-use token, invalidating any earlier unused token of the same kind. */
-export async function issueAuthToken(userId: string, kind: AuthTokenKind): Promise<string> {
+/**
+ * Issues a fresh single-use token, invalidating any earlier unused token of the same kind.
+ * `ttlMs` overrides the default lifetime (invitations use a password-reset token valid longer).
+ */
+export async function issueAuthToken(
+  userId: string,
+  kind: AuthTokenKind,
+  ttlMs?: number,
+): Promise<string> {
   const { token, tokenHash } = generateToken();
+  const expiresAt = ttlMs === undefined ? tokenExpiry(kind) : new Date(Date.now() + ttlMs);
   await db.$transaction([
     db.authToken.deleteMany({ where: { userId, type: kind, usedAt: null } }),
     db.authToken.create({
-      data: { userId, type: kind, tokenHash, expiresAt: tokenExpiry(kind) },
+      data: { userId, type: kind, tokenHash, expiresAt },
     }),
   ]);
   return token;

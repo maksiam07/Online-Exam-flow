@@ -17,12 +17,15 @@ import { groupInputSchema, type GroupInput } from "@/lib/validation/group";
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "../actions";
 
 export function GroupForm({
+  basePath = "/teacher/groups",
   groupId,
   initial,
   subjects,
 }: {
   groupId?: string;
   initial?: GroupInput;
+  /** Where the class pages live: /teacher/groups or /admin/groups. */
+  basePath?: string;
   subjects: { id: string; code: string; name: string }[];
 }) {
   const router = useRouter();
@@ -53,7 +56,7 @@ export function GroupForm({
       }
       toast.success(result.message ?? "Saved.");
       if (!groupId && result.data && typeof result.data === "object" && "id" in result.data) {
-        router.push(`/teacher/groups/${String(result.data.id)}`);
+        router.push(`${basePath}/${String(result.data.id)}`);
       } else {
         router.refresh();
       }
@@ -131,7 +134,7 @@ export function GroupForm({
               return;
             }
             toast.success(result.message ?? "Deleted.");
-            router.push("/teacher/groups");
+            router.push(basePath);
             router.refresh();
           }}
         />

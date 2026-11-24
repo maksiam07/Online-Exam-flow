@@ -17,3 +17,15 @@ export function assignedToStudentWhere(studentId: string): Prisma.ExamWhereInput
     },
   };
 }
+
+/**
+ * Exams a user may *read* results and analytics for: teachers their own, admins every exam
+ * (read-only; admins never grade or change exams).
+ */
+export function readableExamWhere(
+  user: { id: string; role: RoleName },
+  examId: string,
+): Prisma.ExamWhereInput {
+  if (user.role === "ADMIN") return { id: examId };
+  return ownedExamWhere(user, examId);
+}

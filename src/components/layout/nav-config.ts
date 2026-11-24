@@ -14,7 +14,8 @@ export type NavIcon =
   | "exams"
   | "grading"
   | "results"
-  | "profile";
+  | "profile"
+  | "notifications";
 
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
@@ -23,7 +24,15 @@ export type NavItem = { href: string; label: string; icon: NavIcon };
  * navigation never links to a page that does not exist yet.
  */
 export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
-  ADMIN: [{ href: "/admin", label: "Overview", icon: "dashboard" }],
+  ADMIN: [
+    { href: "/admin", label: "Overview", icon: "dashboard" },
+    { href: "/admin/users", label: "Users", icon: "users" },
+    { href: "/admin/subjects", label: "Subjects", icon: "subjects" },
+    { href: "/admin/groups", label: "Classes", icon: "groups" },
+    { href: "/admin/reports", label: "Reports", icon: "reports" },
+    { href: "/admin/audit-log", label: "Audit log", icon: "audit" },
+    { href: "/admin/settings", label: "Settings", icon: "settings" },
+  ],
   TEACHER: [
     { href: "/teacher", label: "Overview", icon: "dashboard" },
     { href: "/teacher/banks", label: "Question banks", icon: "banks" },
@@ -39,5 +48,6 @@ export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
 };
 
 export const COMMON_NAV_ITEMS: NavItem[] = [
+  { href: "/notifications", label: "Notifications", icon: "notifications" },
   { href: "/profile", label: "Profile", icon: "profile" },
 ];

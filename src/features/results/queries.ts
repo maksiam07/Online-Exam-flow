@@ -1,7 +1,7 @@
 import "server-only";
 import { finalizeExpiredAttempts } from "@/features/attempts/attempt-service";
 import { ensureResults, gradeAttemptSafely } from "@/features/grading/grading-service";
-import { assignedToStudentWhere, ownedExamWhere } from "@/lib/exams/access";
+import { assignedToStudentWhere, readableExamWhere } from "@/lib/exams/access";
 import { examPhase } from "@/lib/exams/phase";
 import { parseStoredResponse } from "@/lib/exams/responses";
 import { parseQuestionSnapshot } from "@/lib/exams/snapshot";
@@ -230,7 +230,7 @@ export type StudentResult = NonNullable<Awaited<ReturnType<typeof getStudentResu
 /** Every attempt of one of the teacher's exams, with scores, integrity flags and grading state. */
 export async function getExamResults(user: CurrentUser, examId: string, now: Date) {
   const exam = await db.exam.findFirst({
-    where: ownedExamWhere(user, examId),
+    where: readableExamWhere(user, examId),
     select: {
       id: true,
       title: true,
@@ -335,7 +335,7 @@ export async function getAttemptReviewForTeacher(
   now: Date,
 ) {
   const exists = await db.attempt.findFirst({
-    where: { id: attemptId, exam: ownedExamWhere(user, examId) },
+    where: { id: attemptId, exam: readableExamWhere(user, examId) },
     select: { id: true, status: true },
   });
   if (!exists) return null;

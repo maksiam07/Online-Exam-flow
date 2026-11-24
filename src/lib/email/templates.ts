@@ -77,3 +77,46 @@ ${button(input.loginUrl, "Sign in")}
   const text = `Hi ${input.name},\n\nSomeone tried to register a new ${APP_NAME} account with this email, but you already have one.\nSign in: ${input.loginUrl}\nReset password: ${input.resetUrl}`;
   return { subject, html, text };
 }
+
+/** Generic notification email (exam assigned, exam starting soon, results available). */
+export function notificationEmail(input: {
+  name: string;
+  title: string;
+  body: string;
+  url: string;
+  cta: string;
+}): EmailContent {
+  const paragraphs = input.body
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => `<p style="margin:0 0 8px">${escapeHtml(line)}</p>`)
+    .join("\n");
+  const html = layout(
+    input.title,
+    `<p>Hi ${escapeHtml(input.name)},</p>
+${paragraphs}
+${button(input.url, input.cta)}
+<p style="font-size:13px;color:#555">You get this email because you have an account on ${escapeHtml(APP_NAME)}.</p>`,
+  );
+  const text = `Hi ${input.name},\n\n${input.body}\n\n${input.cta}: ${input.url}`;
+  return { subject: input.title, html, text };
+}
+
+/** An admin created an account; the link lets the person choose their password. */
+export function inviteEmail(input: {
+  name: string;
+  role: string;
+  invitedBy: string;
+  url: string;
+  days: number;
+}): EmailContent {
+  const subject = `You have been invited to ${APP_NAME}`;
+  const html = layout(
+    `Welcome to ${APP_NAME}`,
+    `<p>Hi ${escapeHtml(input.name)},</p>
+<p>${escapeHtml(input.invitedBy)} created a ${escapeHtml(input.role.toLowerCase())} account for you on ${escapeHtml(APP_NAME)}. Choose a password to start. This link expires in ${input.days} days and can be used once.</p>
+${button(input.url, "Choose a password")}`,
+  );
+  const text = `Hi ${input.name},\n\n${input.invitedBy} created a ${input.role} account for you on ${APP_NAME}. Choose a password to start (link valid for ${input.days} days, single use):\n${input.url}`;
+  return { subject, html, text };
+}

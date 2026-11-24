@@ -1,7 +1,13 @@
 import "server-only";
 import { db } from "@/lib/server/db";
 
-export async function getAdminOverview() {
+export async function getAdminOverview(now: Date) {
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const [openExams, attemptsThisWeek, failedEmails] = await Promise.all([
+    db.exam.count({ where: { status: "PUBLISHED", startsAt: { lte: now }, endsAt: { gt: now } } }),
+    db.attempt.count({ where: { startedAt: { gte: weekAgo } } }),
+    db.notification.count({ where: { emailStatus: "FAILED" } }),
+  ]);
   const [byRole, subjects, groups, pendingVerification, recentUsers] = await Promise.all([
     db.user.groupBy({ by: ["roleId"], _count: { _all: true } }),
     db.subject.count({ where: { archived: false } }),
@@ -32,6 +38,9 @@ export async function getAdminOverview() {
     groups,
     pendingVerification,
     recentUsers,
+    openExams,
+    attemptsThisWeek,
+    failedEmails,
   };
 }
 

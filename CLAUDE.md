@@ -55,6 +55,21 @@ the ERD source is `docs/erd.mmd`.
 - Results: release and review rules are `src/lib/results/visibility.ts`; students only get
   `toReviewItem` (`src/lib/results/review.ts`), which adds the answer key only when allowed.
 - The seed simulates finished attempts for the closed diagnostic (`prisma/seed-attempts.ts`).
+- Analytics: pure statistics in `src/lib/domain/analytics.ts`; loading in
+  `src/features/analytics/queries.ts` (best attempt per student). Read access to results and
+  analytics is `readableExamWhere` (teacher: own exams, admin: all); writes keep `ownedExamWhere`.
+- Charts: `LazyBarChart` (Recharts loaded on demand); formats are named strings, never functions,
+  because Server Components pass the props. Every chart has a table alternative.
+- Exports: `src/lib/export/table.ts` (CSV neutralises formulas; XLSX writes typed cells). The PDF
+  result slip is `src/features/results/pdf/result-document.tsx` (Helvetica: text goes through
+  `pdfSafe`). Times in files and emails use `app.timezone` via `src/lib/datetime-zone.ts`.
+- Notifications: texts and dedupe keys in `src/lib/notifications/messages.ts`; producers and email
+  delivery in `src/features/notifications/notification-service.ts`. Actions call
+  `notifyAfterResponse` (Next `after()`) and never send inline. `/api/cron/daily` (Bearer
+  `CRON_SECRET`) closes expired attempts, grades, sends reminders and retries emails.
+- Admin: account rules in `src/lib/admin/user-policy.ts`; invitations use a 7-day password-reset
+  token. Shared views (`exam-results-view.tsx`, `attempt-review-view.tsx`) take `canManage` /
+  `canGrade`, so the admin pages are read-only.
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.
