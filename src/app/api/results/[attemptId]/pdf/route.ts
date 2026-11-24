@@ -4,6 +4,7 @@ import { getSetting } from "@/features/settings/settings";
 import { formatReadable } from "@/lib/datetime-zone";
 import type { ReviewItem } from "@/lib/results/review";
 import { authorizeRequest } from "@/lib/rbac/guards";
+import { limitDownloads } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/db";
 import { attachmentHeaders, authErrorStatus, jsonError } from "@/lib/server/http";
 
@@ -41,6 +42,8 @@ export async function GET(
   const authz = await authorizeRequest();
   if (!authz.ok) return jsonError(authErrorStatus(authz.reason), authz.error);
   const { user } = authz;
+  const limited = await limitDownloads(user.id);
+  if (limited) return limited;
   const { attemptId } = await ctx.params;
   const now = new Date();
   const timeZone = await getSetting("app.timezone");

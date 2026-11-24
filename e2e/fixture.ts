@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+/** Accounts and data the end-to-end tests rely on (created by the seed and global setup). */
+export const E2E = {
+  studentEmail: "e2e-student@examflow.test",
+  teacherEmail: "teacher@examflow.test",
+  adminEmail: "admin@examflow.test",
+  subjectCode: "CSE-201",
+} as const;
+
+export const FIXTURE_PATH = path.join(__dirname, ".fixture.json");
+
+export const AUTH_FILE = {
+  student: path.join(__dirname, ".auth", "student.json"),
+  teacher: path.join(__dirname, ".auth", "teacher.json"),
+  admin: path.join(__dirname, ".auth", "admin.json"),
+} as const;
+
+export type FixtureQuestion = {
+  type: "SINGLE_CHOICE" | "TRUE_FALSE" | "MULTIPLE_CHOICE" | "NUMERIC";
+  stem: string;
+  correctOptions: string[];
+  numericAnswer: string | null;
+};
+
+export type E2EFixture = { examId: string; examTitle: string; questions: FixtureQuestion[] };
+
+export function readFixture(): E2EFixture {
+  return JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as E2EFixture;
+}
+
+/** The password of every demo account (from .env); typed only into the local login form. */
+export function demoPassword(): string {
+  const value = process.env.SEED_DEMO_PASSWORD;
+  if (!value) throw new Error("SEED_DEMO_PASSWORD is not set.");
+  return value;
+}

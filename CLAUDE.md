@@ -70,6 +70,15 @@ the ERD source is `docs/erd.mmd`.
 - Admin: account rules in `src/lib/admin/user-policy.ts`; invitations use a 7-day password-reset
   token. Shared views (`exam-results-view.tsx`, `attempt-review-view.tsx`) take `canManage` /
   `canGrade`, so the admin pages are read-only.
+- Database: read-only Prisma operations are retried on transient connection errors
+  (`src/lib/server/db-retry.ts`, applied in `db.ts`); never retry writes.
+- E2E: `e2e/` (Playwright + axe). `e2e/prepare-db.ts` (run with tsx by the global setup, because
+  the generated Prisma client is ESM) recreates the E2E student and exam; specs read
+  `e2e/.fixture.json`. Locally: `E2E_BASE_URL=http://localhost:3001 PW_CHANNEL=chrome npm run test:e2e`.
+- Route handlers that touch the database without reading the request call `await connection()`
+  first, so the build never runs (or freezes) them.
+- If a CSS change does not show up in dev, Turbopack's cache is stale: stop the server and delete
+  `.next/dev`.
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.

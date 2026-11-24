@@ -34,12 +34,15 @@ export function UserMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-10 gap-2 px-2" aria-label={`Account menu for ${name}`}>
-          <Avatar className="size-8">
+        <Button variant="ghost" className="h-10 gap-2 px-2">
+          {/* The visible name stays part of the accessible name (WCAG 2.5.3, label in name). */}
+          <span className="sr-only">Account menu:</span>
+          <Avatar className="size-8" aria-hidden>
             <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
               {initials(name)}
             </AvatarFallback>
           </Avatar>
+          <span className="sr-only sm:hidden">{name}</span>
           <span className="hidden max-w-40 flex-col items-start text-left leading-tight sm:flex">
             <span className="truncate text-sm font-medium">{name}</span>
             <span className="text-xs text-muted-foreground">{roleLabel}</span>

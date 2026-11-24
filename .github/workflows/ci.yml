@@ -4,16 +4,20 @@ on:
   push:
     branches: [main, "phase-*"]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
-    name: Lint, typecheck, unit tests
+    name: Lint, typecheck, unit tests, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -36,3 +40,55 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Dependency audit (runtime dependencies)
+        run: npm audit --omit=dev --audit-level=moderate
+
+      # The build never connects to the database (pages read data at request time), but the
+      # server environment is validated, so placeholders are provided.
+      - name: Production build
+        run: npx next build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          AUTH_SECRET: ci-only-placeholder-secret-not-used-anywhere-000
+
+  e2e:
+    name: End-to-end tests (Playwright + axe)
+    # Needs a dedicated test database (a Neon branch). Enable by setting the repository
+    # variable E2E_ENABLED=true and the E2E_* secrets listed below.
+    if: vars.E2E_ENABLED == 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.E2E_DATABASE_URL_UNPOOLED }}
+      AUTH_SECRET: ${{ secrets.E2E_AUTH_SECRET }}
+      AUTH_TRUST_HOST: "true"
+      CRON_SECRET: ${{ secrets.E2E_CRON_SECRET }}
+      SEED_DEMO_PASSWORD: ${{ secrets.E2E_SEED_DEMO_PASSWORD }}
+      EMAIL_PROVIDER: console
+      APP_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run db:seed
+      - run: npx next build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

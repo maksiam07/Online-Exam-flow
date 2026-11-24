@@ -49,4 +49,6 @@ export const RATE_LIMITS = {
   startPerUser: { limit: 30, windowSeconds: 10 * 60 },
   // Admin invitations and password-reset emails sent on someone's behalf.
   adminEmailsPerAdmin: { limit: 60, windowSeconds: 60 * 60 },
+  // PDF and spreadsheet generation are the most CPU-heavy requests a user can make.
+  downloadsPerUser: { limit: 60, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

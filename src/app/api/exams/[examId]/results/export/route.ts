@@ -3,6 +3,7 @@ import { getSetting } from "@/features/settings/settings";
 import { formatSortable } from "@/lib/datetime-zone";
 import { tablesToXlsx, tableToCsv, type ExportSheet } from "@/lib/export/table";
 import { authorizeRequest } from "@/lib/rbac/guards";
+import { limitDownloads } from "@/lib/server/rate-limit";
 import { audit } from "@/lib/server/audit";
 import { clientIpFrom, userAgentFrom } from "@/lib/server/client-ip";
 import { attachmentHeaders, authErrorStatus, jsonError, todayStamp } from "@/lib/server/http";
@@ -16,6 +17,8 @@ export async function GET(
 ): Promise<Response> {
   const authz = await authorizeRequest({ permission: "result:export" });
   if (!authz.ok) return jsonError(authErrorStatus(authz.reason), authz.error);
+  const limited = await limitDownloads(authz.user.id);
+  if (limited) return limited;
   const { examId } = await ctx.params;
   const now = new Date();
   const data = await getExamResults(authz.user, examId, now);

@@ -6,6 +6,7 @@ import {
   windowStartFor,
   type RateLimitResult,
   type RateLimitRule,
+  RATE_LIMITS,
 } from "./rate-limit-window";
 
 /**
@@ -55,6 +56,25 @@ export async function rateLimitAll(
     remaining: 0,
     retryAfterSeconds: Math.max(...blocked.map((r) => r.retryAfterSeconds)),
   };
+}
+
+/**
+ * Per-user limit for generated downloads (PDFs, CSV/Excel exports). Returns a 429 response to
+ * send back, or null when the request may go ahead.
+ */
+export async function limitDownloads(userId: string): Promise<Response | null> {
+  const result = await rateLimit(
+    rateLimitKey("download:user", userId),
+    RATE_LIMITS.downloadsPerUser,
+  );
+  if (result.ok) return null;
+  return Response.json(
+    { ok: false, error: "Too many downloads. Please wait a few minutes and try again." },
+    {
+      status: 429,
+      headers: { "Cache-Control": "no-store", "Retry-After": String(result.retryAfterSeconds) },
+    },
+  );
 }
 
 /** Deletes buckets whose window ended more than a day ago (called by the daily cron). */

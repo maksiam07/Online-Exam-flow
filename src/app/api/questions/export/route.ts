@@ -2,6 +2,7 @@ import { parseQuestionFilters, questionWhere } from "@/lib/questions/filters";
 import { questionToSheetRow } from "@/lib/questions/spreadsheet/rows";
 import { rowsToCsv, rowsToXlsx } from "@/lib/questions/spreadsheet/write";
 import { authorizeRequest } from "@/lib/rbac/guards";
+import { limitDownloads } from "@/lib/server/rate-limit";
 import { audit } from "@/lib/server/audit";
 import { clientIpFrom, userAgentFrom } from "@/lib/server/client-ip";
 import { db } from "@/lib/server/db";
@@ -14,6 +15,8 @@ export async function GET(request: Request): Promise<Response> {
   const authz = await authorizeRequest({ permission: "question:read" });
   if (!authz.ok) return jsonError(authErrorStatus(authz.reason), authz.error);
   const { user } = authz;
+  const limited = await limitDownloads(user.id);
+  if (limited) return limited;
 
   const url = new URL(request.url);
   const format = url.searchParams.get("format") === "xlsx" ? "xlsx" : "csv";

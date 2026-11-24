@@ -47,7 +47,12 @@ export default function SimpleBarChart({
     format === "seconds" ? secondTicks(Math.max(0, ...data.map((d) => d.value))) : undefined;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }} barCategoryGap="18%">
+      <BarChart
+        accessibilityLayer={false}
+        data={data}
+        margin={{ top: 8, right: 8, bottom: 0, left: -8 }}
+        barCategoryGap="18%"
+      >
         <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="label"

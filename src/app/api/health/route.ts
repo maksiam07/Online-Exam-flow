@@ -1,7 +1,10 @@
+import { connection } from "next/server";
 import { db } from "@/lib/server/db";
 
 /** Liveness + database check, used by smoke tests after deployment. */
 export async function GET() {
+  // Always run at request time: never let the build prerender (and freeze) a health answer.
+  await connection();
   const started = Date.now();
   try {
     await db.$queryRaw`SELECT 1`;

@@ -14,8 +14,8 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 3     | Exam builder, scheduling, assignment                          | ✅ approved, merged         |
 | 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ✅ approved, merged         |
 | 5     | Grading engine, results, manual grading queue                 | ✅ approved, merged         |
-| 6     | Analytics, exports, email notifications, admin dashboard      | ✅ done — awaiting approval |
-| 7     | Hardening: security review, performance, accessibility, tests | ⏳                          |
+| 6     | Analytics, exports, email notifications, admin dashboard      | ✅ approved, merged         |
+| 7     | Hardening: security review, performance, accessibility, tests | ✅ done — awaiting approval |
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ⏳                          |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
@@ -202,3 +202,13 @@ the hundredth. Blank answers always score 0 and are never penalised.
 | 2026-11-25 | Exports, PDFs and emails show times in the system time zone (`app.timezone`), labelled                                     | Files and emails have no viewer time zone; pages still use each viewer's own.                               |
 | 2026-11-25 | Pinned Recharts 3.10.1 and `@react-pdf/renderer` 4.9.0 (releases older than two weeks)                                     | Supply-chain caution with fresh releases; Recharts is loaded only on pages with charts.                     |
 | 2026-11-25 | Seed: class CSE-3A has 12 students, 11 of whom finished the diagnostic                                                     | The discrimination index needs 10 students, so the analytics demo shows every statistic.                    |
+| 2026-11-25 | Security review against the OWASP Top 10 written up in `docs/security.md`                                                  | One place for the thesis and operators: threats, controls, tests, accepted risks.                           |
+| 2026-11-25 | Per-user limit on generated downloads (60 PDFs/exports per 10 minutes)                                                     | PDF and spreadsheet generation are the most expensive requests a user can trigger.                          |
+| 2026-11-25 | Read-only Prisma operations retried on transient connection errors (150 ms, 600 ms); 10 s connection timeout               | Neon computes wake up and WebSockets drop; repeating a read is safe, repeating a write is not.              |
+| 2026-11-25 | `/api/health` uses `connection()`                                                                                          | Otherwise the build ran its query and could have frozen a static answer.                                    |
+| 2026-11-25 | Playwright E2E with its own data (an E2E student and exam recreated per run) and axe checks                                | Repeatable runs that never use up the demo accounts' attempts; accessibility is tested, not assumed.        |
+| 2026-11-25 | E2E run serially, one worker; sessions saved per role                                                                      | One shared database; logging in once per role keeps tests under the login rate limit.                       |
+| 2026-11-25 | E2E in CI only when a test database is configured (`vars.E2E_ENABLED`)                                                     | The Neon driver needs a Neon database; CI otherwise runs format, lint, types, unit tests, audit and build.  |
+| 2026-11-25 | Pinned @playwright/test 1.65.0 and @axe-core/playwright 4.14.0; one playwright-core via `overrides`                        | Two copies of playwright-core broke the types.                                                              |
+| 2026-11-25 | `overrides`: effect 3.22.4 (Prisma CLI), uuid 11.1.1 (exceljs); shadcn moved to devDependencies                            | Runtime dependency audit is clean; Prisma CLI and Excel export re-tested.                                   |
+| 2026-11-25 | Muted text colour darkened to oklch(0.51 0 0)                                                                              | The shadcn default was 4.38:1 on tinted cards (WCAG AA needs 4.5:1).                                        |
