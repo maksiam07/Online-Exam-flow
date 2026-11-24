@@ -30,7 +30,9 @@ the ERD source is `docs/erd.mmd`.
   every request. Bump `User.sessionVersion` to sign a user out everywhere (role change, suspend,
   password change/reset).
 - `server-only` modules cannot be imported by Vitest except via the alias in `vitest.config.mts`.
-- Emails: `EMAIL_PROVIDER=console` prints them (with links) in the dev-server log.
+- Emails: `EMAIL_PROVIDER=console` prints them (with links) in the dev-server log; `smtp` sends
+  through Gmail (App Password in `SMTP_PASS`); `resend` needs a domain. Sender = `env.emailFrom`.
+  Locally the dev server runs on port 3001 (`APP_URL` must match, port 3000 is taken).
 - Questions: one Zod schema (`src/lib/validation/question.ts`) is shared by the editor, Server
   Actions, the spreadsheet importer and the seed. The spreadsheet format lives in
   `src/lib/questions/spreadsheet/` (import, export and template use the same columns).

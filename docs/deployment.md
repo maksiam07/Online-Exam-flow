@@ -6,7 +6,7 @@
 | ------------- | ------------------------------------------------------------------------- |
 | Hosting       | Vercel (Hobby), serverless functions in `sin1` (Singapore), `vercel.json` |
 | Database      | Neon project `examflow-prod`, region `aws-ap-southeast-1` (Singapore)     |
-| Email         | `EMAIL_PROVIDER=console` (emails are written to the Vercel logs)          |
+| Email         | Gmail over SMTP with an App Password (`EMAIL_PROVIDER=smtp`)              |
 | Scheduled job | Vercel Cron, daily at 01:00 UTC → `/api/cron/daily`                       |
 | Source        | Private GitHub repository; CI on every push (`.github/workflows/ci.yml`)  |
 
@@ -15,18 +15,21 @@ round trips, and each one costs about 1–2 ms in-region instead of 150–200 ms
 
 ## Environment variables
 
-| Name                    | Needed     | What it is                                                                      |
-| ----------------------- | ---------- | ------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes        | Neon **pooled** connection string (host contains `-pooler`), used by the app    |
-| `DATABASE_URL_UNPOOLED` | yes        | Neon direct connection string, used by `prisma migrate deploy` during the build |
-| `AUTH_SECRET`           | yes        | 32+ random bytes; signs session cookies. Changing it signs everyone out         |
-| `CRON_SECRET`           | yes        | Random string; Vercel Cron sends it as `Authorization: Bearer …`                |
-| `EMAIL_PROVIDER`        | yes        | `console` now; `resend` once a domain is verified                               |
-| `EMAIL_FROM`            | for Resend | e.g. `ExamFlow <no-reply@your-domain.com>` (must be on the verified domain)     |
-| `RESEND_API_KEY`        | for Resend | API key from resend.com                                                         |
-| `APP_URL`               | no         | Public URL for links in emails; defaults to the Vercel production domain        |
-| `AUTH_TRUST_HOST`       | no         | `true`; Vercel is detected automatically                                        |
-| `SEED_DEMO_PASSWORD`    | seed only  | Password of the demo accounts; only needed where `npm run db:seed` runs         |
+| Name                    | Needed     | What it is                                                                        |
+| ----------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes        | Neon **pooled** connection string (host contains `-pooler`), used by the app      |
+| `DATABASE_URL_UNPOOLED` | yes        | Neon direct connection string, used by `prisma migrate deploy` during the build   |
+| `AUTH_SECRET`           | yes        | 32+ random bytes; signs session cookies. Changing it signs everyone out           |
+| `CRON_SECRET`           | yes        | Random string; Vercel Cron sends it as `Authorization: Bearer …`                  |
+| `EMAIL_PROVIDER`        | yes        | `smtp` (Gmail), `resend` (own domain) or `console` (log only)                     |
+| `SMTP_USER`             | for SMTP   | The Gmail address that sends the emails                                           |
+| `SMTP_PASS`             | for SMTP   | A Google App Password (16 letters), never the account password                    |
+| `SMTP_HOST`/`SMTP_PORT` | no         | Default `smtp.gmail.com` / `465`                                                  |
+| `EMAIL_FROM`            | no         | Defaults to `ExamFlow <SMTP_USER>`; with Resend an address on the verified domain |
+| `RESEND_API_KEY`        | for Resend | API key from resend.com                                                           |
+| `APP_URL`               | no         | Public URL for links in emails; defaults to the Vercel production domain          |
+| `AUTH_TRUST_HOST`       | no         | `true`; Vercel is detected automatically                                          |
+| `SEED_DEMO_PASSWORD`    | seed only  | Password of the demo accounts; only needed where `npm run db:seed` runs           |
 
 Secrets are set with the Vercel CLI or dashboard and never committed (`.env*` is git-ignored
 except `.env.example`).
@@ -67,7 +70,23 @@ On Windows PowerShell with script execution disabled, use `npx.cmd` instead of `
   sign in as admin and change it under Profile, or create a personal admin account and suspend
   the demo one.
 
-## Turning on real email (when a domain is available)
+## Email through Gmail (no domain needed)
+
+1. In the Google account that should send the emails, turn on 2-Step Verification.
+2. Open <https://myaccount.google.com/apppasswords>, create an App Password named "ExamFlow" and
+   copy the 16 letters. (It only works for sending mail; revoke it there at any time.)
+3. Local development: put `EMAIL_PROVIDER="smtp"`, `SMTP_USER` and `SMTP_PASS` in `.env` and
+   restart the dev server.
+4. Production: add `SMTP_USER` and `SMTP_PASS` (Sensitive) in Vercel → Settings → Environment
+   Variables, or with `npx vercel env add SMTP_PASS production` (it asks for the value), then set
+   `EMAIL_PROVIDER=smtp` and redeploy. Add the credentials first: with `smtp` and no credentials
+   the build stops, so the previous deployment stays live.
+5. Admin → Settings: turn student self-registration on if wanted.
+
+Gmail allows about 500 messages a day from a personal account, enough for a course. Emails come
+from the Gmail address; students should look in Spam the first time.
+
+## Turning on email from your own domain (Resend)
 
 1. Create a Resend account, add the domain and the DNS records it shows (SPF, DKIM), and wait for
    "Verified".

@@ -1,6 +1,7 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend } from "resend";
-import { getEnv } from "@/lib/env";
+import { getEnv, type ServerEnv } from "@/lib/env";
 import { isUndeliverableAddress } from "@/lib/email/deliverability";
 import type { EmailContent } from "@/lib/email/templates";
 
@@ -10,10 +11,34 @@ export type SendEmailResult =
   | { status: "FAILED"; error: string };
 
 let resendClient: Resend | undefined;
+let smtpTransport: Transporter | undefined;
 
 function resend(apiKey: string): Resend {
   resendClient ??= new Resend(apiKey);
   return resendClient;
+}
+
+/**
+ * One SMTP connection setup per server instance. Port 465 uses TLS from the start (Gmail's
+ * recommended setting); other ports upgrade with STARTTLS. Short timeouts keep a serverless
+ * function from hanging on an unreachable mail server — the daily job retries failures.
+ */
+function smtp(env: ServerEnv): Transporter {
+  smtpTransport ??= nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_PORT === 465,
+    requireTLS: env.SMTP_PORT !== 465,
+    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  return smtpTransport;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -36,9 +61,25 @@ export async function sendEmail(to: string, content: EmailContent): Promise<Send
     return { status: "SKIPPED", reason: "reserved-domain" };
   }
 
+  if (env.EMAIL_PROVIDER === "smtp") {
+    try {
+      const info = await smtp(env).sendMail({
+        from: env.emailFrom,
+        to,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+      return { status: "SENT", providerId: info.messageId ?? null };
+    } catch (error) {
+      console.error("[email] SMTP send failed:", errorText(error));
+      return { status: "FAILED", error: errorText(error) };
+    }
+  }
+
   try {
     const { data, error } = await resend(env.RESEND_API_KEY ?? "").emails.send({
-      from: env.EMAIL_FROM,
+      from: env.emailFrom,
       to,
       subject: content.subject,
       html: content.html,
@@ -47,6 +88,6 @@ export async function sendEmail(to: string, content: EmailContent): Promise<Send
     if (error) return { status: "FAILED", error: error.message };
     return { status: "SENT", providerId: data?.id ?? null };
   } catch (error) {
-    return { status: "FAILED", error: error instanceof Error ? error.message : String(error) };
+    return { status: "FAILED", error: errorText(error) };
   }
 }

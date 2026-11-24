@@ -20,7 +20,7 @@ async function RegistrationGate() {
       </FormAlert>
     );
   }
-  return <RegisterForm consoleEmail={process.env.EMAIL_PROVIDER !== "resend"} />;
+  return <RegisterForm consoleEmail={(process.env.EMAIL_PROVIDER ?? "console") === "console"} />;
 }
 
 export default function RegisterPage() {
