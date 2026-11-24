@@ -10,6 +10,9 @@ import "dotenv/config";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient, type RoleName } from "../src/generated/prisma/client";
 import { hashPassword } from "../src/lib/auth/password";
+import { toQuestionRecord } from "../src/lib/questions/persist";
+import { parseSheetRow } from "../src/lib/questions/spreadsheet/rows";
+import { SEED_BANKS } from "./seed-data/questions";
 
 const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!connectionString)
@@ -189,6 +192,79 @@ async function main() {
       });
     }
   }
+
+  console.info("Seeding question banks…");
+  let questionCount = 0;
+  for (const bank of SEED_BANKS) {
+    const subjectId = subjectIds.get(bank.subjectCode)!;
+    const ownerId = userIds.get(bank.ownerEmail)!;
+    await db.questionBank.upsert({
+      where: { id: bank.id },
+      update: {
+        name: bank.name,
+        description: bank.description,
+        visibility: bank.visibility,
+        subjectId,
+        ownerId,
+      },
+      create: {
+        id: bank.id,
+        name: bank.name,
+        description: bank.description,
+        visibility: bank.visibility,
+        subjectId,
+        ownerId,
+      },
+    });
+
+    for (const [index, row] of bank.questions.entries()) {
+      // Same parser and validation as a teacher's spreadsheet import.
+      const parsed = parseSheetRow(row);
+      if (!parsed.ok) {
+        throw new Error(
+          `Seed question ${bank.id} #${index + 1} is invalid: ${JSON.stringify(parsed.errors)}`,
+        );
+      }
+      const id = `${bank.id}-q${String(index + 1).padStart(2, "0")}`;
+      const { record, options } = toQuestionRecord({
+        ...parsed.question,
+        bankId: bank.id,
+        topicIds: [],
+      });
+
+      const topicIds: string[] = [];
+      for (const name of parsed.topicNames) {
+        const topic = await db.topic.upsert({
+          where: { subjectId_name: { subjectId, name } },
+          update: {},
+          create: { subjectId, name },
+        });
+        topicIds.push(topic.id);
+      }
+
+      await db.question.upsert({
+        where: { id },
+        update: { ...record, archived: false },
+        create: { id, bankId: bank.id, authorId: ownerId, ...record },
+      });
+      await db.option.deleteMany({ where: { questionId: id } });
+      await db.option.createMany({
+        data: options.map((o, i) => ({
+          id: `${id}-o${i + 1}`,
+          questionId: id,
+          text: o.text,
+          isCorrect: o.isCorrect,
+          position: o.position,
+        })),
+      });
+      await db.questionTopic.deleteMany({ where: { questionId: id } });
+      await db.questionTopic.createMany({
+        data: topicIds.map((topicId) => ({ questionId: id, topicId })),
+      });
+      questionCount++;
+    }
+  }
+  console.info(`  ${SEED_BANKS.length} banks, ${questionCount} questions.`);
 
   console.info(
     `Done. Demo accounts: ${ADMIN.email}, ${TEACHERS.map((t) => t.email).join(", ")}, ` +

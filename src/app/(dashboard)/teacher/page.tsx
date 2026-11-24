@@ -1,8 +1,18 @@
-import { BookOpenIcon, UsersRoundIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  FileQuestionIcon,
+  FileUpIcon,
+  LibraryBigIcon,
+  PlusIcon,
+  UsersRoundIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTeacherOverview } from "@/features/dashboard/queries";
 import { requireRole } from "@/lib/rbac/guards";
@@ -11,14 +21,43 @@ export const metadata: Metadata = { title: "Teacher overview" };
 
 export default async function TeacherOverviewPage() {
   const user = await requireRole("TEACHER");
-  const { subjects, groups } = await getTeacherOverview(user.id);
+  const { bankCount, questionCount, subjects, groups } = await getTeacherOverview(user.id);
 
   return (
     <>
       <PageHeader
         title={`Welcome, ${user.name.split(" ")[0]}`}
         description="Your subjects and classes at a glance."
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/teacher/questions/import">
+                <FileUpIcon aria-hidden /> Import questions
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/teacher/questions/new">
+                <PlusIcon aria-hidden /> New question
+              </Link>
+            </Button>
+          </>
+        }
       />
+
+      <section aria-label="Question bank" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link
+          href="/teacher/banks"
+          className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatCard label="Your question banks" value={bankCount} icon={LibraryBigIcon} />
+        </Link>
+        <Link
+          href="/teacher/questions?owner=mine"
+          className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatCard label="Your active questions" value={questionCount} icon={FileQuestionIcon} />
+        </Link>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="subjects-heading">

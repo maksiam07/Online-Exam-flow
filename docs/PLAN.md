@@ -9,8 +9,8 @@ the owner's approval and are recorded in the decision log at the bottom.
 | Phase | Scope                                                         | Status                      |
 | ----- | ------------------------------------------------------------- | --------------------------- |
 | 0     | Plan: folder structure, ERD, routes, assumptions              | ✅ approved                 |
-| 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ done — awaiting approval |
-| 2     | Question bank + CSV/XLSX import/export                        | ⏳                          |
+| 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ approved, merged         |
+| 2     | Question bank + CSV/XLSX import/export                        | ✅ done — awaiting approval |
 | 3     | Exam builder, scheduling, assignment                          | ⏳                          |
 | 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ⏳                          |
 | 5     | Grading engine, results, manual grading queue                 | ⏳                          |
@@ -130,12 +130,21 @@ discrimination D = p(top 27%) − p(bottom 27%); "insufficient data" below 10 st
 
 ## Decision log
 
-| Date       | Decision                                                             | Why                                                                                    |
-| ---------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 2026-11-24 | Keep **Cache Components** (Next 16.4 default)                        | Future default; per-segment `loading.tsx` + Suspense gives streaming dashboards.       |
-| 2026-11-24 | CSP via headers with `script-src 'unsafe-inline'` (no nonces)        | Nonce CSP is incompatible with partial prerendering; all other directives locked down. |
-| 2026-11-24 | Pin **Prisma 7.10.1**                                                | npm `latest` tag pointed at a Prisma 8 release candidate.                              |
-| 2026-11-24 | Env names `DATABASE_URL` (pooled) / `DATABASE_URL_UNPOOLED` (direct) | Match what the Vercel Neon integration injects.                                        |
-| 2026-11-24 | Email verification and password reset require a button press (POST)  | Mail scanners pre-fetching links cannot consume tokens.                                |
-| 2026-11-24 | `sessionVersion` on User                                             | Lets role changes, suspension and password changes revoke JWT sessions immediately.    |
-| 2026-11-24 | `activeLock` + unique index for one active attempt                   | Schema-native (no raw partial index), enforced by Postgres.                            |
+| Date       | Decision                                                                            | Why                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 2026-11-24 | Keep **Cache Components** (Next 16.4 default)                                       | Future default; per-segment `loading.tsx` + Suspense gives streaming dashboards.       |
+| 2026-11-24 | CSP via headers with `script-src 'unsafe-inline'` (no nonces)                       | Nonce CSP is incompatible with partial prerendering; all other directives locked down. |
+| 2026-11-24 | Pin **Prisma 7.10.1**                                                               | npm `latest` tag pointed at a Prisma 8 release candidate.                              |
+| 2026-11-24 | Env names `DATABASE_URL` (pooled) / `DATABASE_URL_UNPOOLED` (direct)                | Match what the Vercel Neon integration injects.                                        |
+| 2026-11-24 | Email verification and password reset require a button press (POST)                 | Mail scanners pre-fetching links cannot consume tokens.                                |
+| 2026-11-24 | `sessionVersion` on User                                                            | Lets role changes, suspension and password changes revoke JWT sessions immediately.    |
+| 2026-11-24 | `activeLock` + unique index for one active attempt                                  | Schema-native (no raw partial index), enforced by Postgres.                            |
+| 2026-11-24 | Teachers may add topics to subjects they teach (editor + import)                    | Topic tags must be quick to create; admins still own subjects. _(Assumption, Phase 2)_ |
+| 2026-11-24 | Questions used in an exam are archived, not deleted                                 | Keeps historical results and analytics intact.                                         |
+| 2026-11-24 | Copying questions only within the same subject                                      | Topics belong to a subject; avoids orphaned topic links.                               |
+| 2026-11-24 | Import is two stateless requests (validate → commit re-parses the file)             | No file storage on Vercel; what is imported is exactly what was shown.                 |
+| 2026-11-24 | One spreadsheet format for import, export and template                              | Exported files round-trip; seed data uses the same parser.                             |
+| 2026-11-24 | CSV export neutralises formula injection; XLSX writes text cells                    | OWASP CSV-injection guidance.                                                          |
+| 2026-11-24 | Route handlers that mutate check Origin / Sec-Fetch-Site                            | Server Actions get CSRF checks from Next.js; route handlers do not.                    |
+| 2026-11-24 | `logging.serverFunctions: false`                                                    | The dev server otherwise logs Server Action arguments, including login passwords.      |
+| 2026-11-24 | npm audit: 9 findings in CLI/tooling deps (Prisma config, shadcn CLI, exceljs→uuid) | None reachable at runtime; re-assess in Phase 7.                                       |

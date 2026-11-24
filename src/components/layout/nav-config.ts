@@ -10,6 +10,7 @@ export type NavIcon =
   | "audit"
   | "settings"
   | "questions"
+  | "banks"
   | "exams"
   | "grading"
   | "results"
@@ -23,7 +24,11 @@ export type NavItem = { href: string; label: string; icon: NavIcon };
  */
 export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
   ADMIN: [{ href: "/admin", label: "Overview", icon: "dashboard" }],
-  TEACHER: [{ href: "/teacher", label: "Overview", icon: "dashboard" }],
+  TEACHER: [
+    { href: "/teacher", label: "Overview", icon: "dashboard" },
+    { href: "/teacher/banks", label: "Question banks", icon: "banks" },
+    { href: "/teacher/questions", label: "Questions", icon: "questions" },
+  ],
   STUDENT: [{ href: "/student", label: "My exams", icon: "dashboard" }],
 };
 

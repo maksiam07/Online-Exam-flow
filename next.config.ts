@@ -37,6 +37,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  logging: {
+    // The dev server would otherwise print every Server Action's arguments — including the
+    // plain-text password passed to loginAction. Credentials must never reach any log.
+    serverFunctions: false,
+  },
   // Native argon2 binding must be required at runtime, not bundled.
   serverExternalPackages: ["@node-rs/argon2"],
   turbopack: {

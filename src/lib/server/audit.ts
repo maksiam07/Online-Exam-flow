@@ -12,7 +12,19 @@ export type AuditAction =
   | "auth.email_verified"
   | "auth.password_reset_requested"
   | "auth.password_reset"
-  | "auth.password_changed";
+  | "auth.password_changed"
+  | "bank.create"
+  | "bank.update"
+  | "bank.delete"
+  | "topic.create"
+  | "question.create"
+  | "question.update"
+  | "question.delete"
+  | "question.archive"
+  | "question.restore"
+  | "question.duplicate"
+  | "question.import"
+  | "question.export";
 
 export type AuditEntry = {
   actorId?: string | null;

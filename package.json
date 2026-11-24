@@ -6,10 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "vercel-build": "prisma generate \u0026\u0026 prisma migrate deploy \u0026\u0026 next build",
+    "vercel-build": "prisma generate && prisma migrate deploy && next build",
     "postinstall": "prisma generate",
     "lint": "eslint .",
-    "typecheck": "next typegen \u0026\u0026 tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
@@ -18,7 +18,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "check": "npm run lint \u0026\u0026 npm run typecheck \u0026\u0026 npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.8",
@@ -28,10 +28,12 @@
     "@prisma/client": "7.10.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "exceljs": "4.4.0",
     "lucide-react": "^1.79.0",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
     "next-themes": "^0.4.6",
+    "papaparse": "5.7.1",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -46,6 +48,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "24.19.2",
+    "@types/papaparse": "5.5.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "18.0.10",
@@ -66,6 +69,6 @@
     "esbuild@0.28.2": true
   },
   "engines": {
-    "node": "\u003e=22.0.0"
+    "node": ">=22.0.0"
   }
 }

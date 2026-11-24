@@ -31,6 +31,11 @@ the ERD source is `docs/erd.mmd`.
   password change/reset).
 - `server-only` modules cannot be imported by Vitest except via the alias in `vitest.config.mts`.
 - Emails: `EMAIL_PROVIDER=console` prints them (with links) in the dev-server log.
+- Questions: one Zod schema (`src/lib/validation/question.ts`) is shared by the editor, Server
+  Actions, the spreadsheet importer and the seed. The spreadsheet format lives in
+  `src/lib/questions/spreadsheet/` (import, export and template use the same columns).
+- Bank visibility rules: `src/lib/questions/access.ts` (`visibleBanksWhere` for queries).
+- Mutating Route Handlers must call `isSameOriginRequest` (CSRF) before anything else.
 
 ## Conventions
 

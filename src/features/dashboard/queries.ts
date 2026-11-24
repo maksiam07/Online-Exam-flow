@@ -36,7 +36,9 @@ export async function getAdminOverview() {
 }
 
 export async function getTeacherOverview(teacherId: string) {
-  const [subjects, groups] = await Promise.all([
+  const [bankCount, questionCount, subjects, groups] = await Promise.all([
+    db.questionBank.count({ where: { ownerId: teacherId } }),
+    db.question.count({ where: { bank: { ownerId: teacherId }, archived: false } }),
     db.subjectTeacher.findMany({
       where: { teacherId, subject: { archived: false } },
       orderBy: { subject: { code: "asc" } },
@@ -52,7 +54,7 @@ export async function getTeacherOverview(teacherId: string) {
       select: { id: true, name: true, code: true, _count: { select: { members: true } } },
     }),
   ]);
-  return { subjects: subjects.map((s) => s.subject), groups };
+  return { bankCount, questionCount, subjects: subjects.map((s) => s.subject), groups };
 }
 
 export async function getStudentOverview(studentId: string) {
