@@ -36,6 +36,13 @@ the ERD source is `docs/erd.mmd`.
   `src/lib/questions/spreadsheet/` (import, export and template use the same columns).
 - Bank visibility rules: `src/lib/questions/access.ts` (`visibleBanksWhere` for queries).
 - Mutating Route Handlers must call `isSameOriginRequest` (CSRF) before anything else.
+- Exams: stored status DRAFT/PUBLISHED/ARCHIVED; the phase (scheduled/open/closed) is derived
+  (`src/lib/exams/phase.ts`, which also defines what may be edited when). Publishing runs
+  `planExam` (pure, `src/lib/exams/publish-plan.ts`) and `publishExam` (DB client passed in,
+  `src/features/exams/publish-service.ts`), freezing question snapshots on `ExamQuestion`.
+- Marks arithmetic: always via `src/lib/domain/marks.ts` (integer cents), never floats.
+- Exam datetime inputs are converted to ISO in the browser (`src/lib/datetime-local.ts`);
+  forms depending on timezone render client-only (`useIsClient`).
 
 ## Conventions
 

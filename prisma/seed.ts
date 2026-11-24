@@ -12,6 +12,8 @@ import { PrismaClient, type RoleName } from "../src/generated/prisma/client";
 import { hashPassword } from "../src/lib/auth/password";
 import { toQuestionRecord } from "../src/lib/questions/persist";
 import { parseSheetRow } from "../src/lib/questions/spreadsheet/rows";
+import { publishExam } from "../src/features/exams/publish-service";
+import { SEED_EXAMS } from "./seed-data/exams";
 import { SEED_BANKS } from "./seed-data/questions";
 
 const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
@@ -265,6 +267,100 @@ async function main() {
     }
   }
   console.info(`  ${SEED_BANKS.length} banks, ${questionCount} questions.`);
+
+  console.info("Seeding exams…");
+  const now = new Date();
+  const hours = (h: number) => new Date(now.getTime() + h * 60 * 60 * 1000);
+  for (const spec of SEED_EXAMS) {
+    const existing = await db.exam.findUnique({
+      where: { id: spec.id },
+      select: { _count: { select: { attempts: true } } },
+    });
+    if (existing && existing._count.attempts > 0) {
+      console.info(`  ${spec.title}: has attempts, left unchanged.`);
+      continue;
+    }
+    // Recreate from scratch so windows stay relative to "now" on every seed run.
+    if (existing) await db.exam.delete({ where: { id: spec.id } });
+
+    const subjectId = subjectIds.get(spec.subjectCode)!;
+    const ownerId = userIds.get(spec.ownerEmail)!;
+    const isPast = spec.endsInHours <= 0;
+    // Publishing requires a future window; past exams are published first, then moved back.
+    const startsAt = isPast ? hours(1) : hours(spec.startsInHours);
+    const endsAt = isPast ? hours(2 + spec.durationMinutes / 60) : hours(spec.endsInHours);
+
+    await db.exam.create({
+      data: {
+        id: spec.id,
+        title: spec.title,
+        instructions: spec.instructions ?? null,
+        subjectId,
+        createdById: ownerId,
+        durationMinutes: spec.durationMinutes,
+        startsAt,
+        endsAt,
+        passMarks: spec.passMarks,
+        negativeMarkPercent: spec.negativeMarkPercent,
+        maxAttempts: spec.maxAttempts,
+        resultsVisibility: spec.resultsVisibility,
+        reviewMode: spec.reviewMode,
+        requireFullscreen: spec.requireFullscreen ?? false,
+      },
+    });
+
+    const fixedQuestions = await db.question.findMany({
+      where: { id: { in: spec.fixed } },
+      select: { id: true, defaultMarks: true },
+    });
+    await db.examQuestion.createMany({
+      data: spec.fixed.map((questionId, position) => ({
+        examId: spec.id,
+        questionId,
+        position,
+        marks: fixedQuestions.find((q) => q.id === questionId)!.defaultMarks,
+      })),
+    });
+
+    for (const [position, rule] of spec.rules.entries()) {
+      const topic = rule.topic
+        ? await db.topic.findUniqueOrThrow({
+            where: { subjectId_name: { subjectId, name: rule.topic } },
+          })
+        : null;
+      await db.examRule.create({
+        data: {
+          examId: spec.id,
+          position,
+          count: rule.count,
+          marksEach: rule.marksEach,
+          difficulty: rule.difficulty ?? null,
+          topicId: topic?.id ?? null,
+        },
+      });
+    }
+
+    for (const code of spec.groupCodes) {
+      const group = await db.group.findUniqueOrThrow({ where: { code } });
+      await db.examAssignment.create({
+        data: { examId: spec.id, groupId: group.id, assignedById: ownerId },
+      });
+    }
+
+    if (spec.publish) {
+      // The same publish service the teacher's "Publish" button uses.
+      const outcome = await publishExam(db, spec.id, now);
+      if (!outcome.ok)
+        throw new Error(`Could not publish ${spec.title}: ${outcome.problems.join(" ")}`);
+      if (isPast) {
+        await db.exam.update({
+          where: { id: spec.id },
+          data: { startsAt: hours(spec.startsInHours), endsAt: hours(spec.endsInHours) },
+        });
+      }
+    }
+    console.info(`  ${spec.title}: ${spec.publish ? "published" : "draft"}.`);
+  }
 
   console.info(
     `Done. Demo accounts: ${ADMIN.email}, ${TEACHERS.map((t) => t.email).join(", ")}, ` +

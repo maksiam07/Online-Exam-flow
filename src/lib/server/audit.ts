@@ -24,7 +24,22 @@ export type AuditAction =
   | "question.restore"
   | "question.duplicate"
   | "question.import"
-  | "question.export";
+  | "question.export"
+  | "exam.create"
+  | "exam.update"
+  | "exam.delete"
+  | "exam.content_change"
+  | "exam.publish"
+  | "exam.unpublish"
+  | "exam.archive"
+  | "exam.unarchive"
+  | "exam.assign"
+  | "exam.unassign"
+  | "group.create"
+  | "group.update"
+  | "group.delete"
+  | "group.members_add"
+  | "group.members_remove";
 
 export type AuditEntry = {
   actorId?: string | null;

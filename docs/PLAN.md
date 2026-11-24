@@ -10,8 +10,8 @@ the owner's approval and are recorded in the decision log at the bottom.
 | ----- | ------------------------------------------------------------- | --------------------------- |
 | 0     | Plan: folder structure, ERD, routes, assumptions              | ✅ approved                 |
 | 1     | Scaffold, DB schema, auth, RBAC, layout, seed                 | ✅ approved, merged         |
-| 2     | Question bank + CSV/XLSX import/export                        | ✅ done — awaiting approval |
-| 3     | Exam builder, scheduling, assignment                          | ⏳                          |
+| 2     | Question bank + CSV/XLSX import/export                        | ✅ approved, merged         |
+| 3     | Exam builder, scheduling, assignment                          | ✅ done — awaiting approval |
 | 4     | Exam-taking engine (timer, autosave, resume, auto-submit)     | ⏳                          |
 | 5     | Grading engine, results, manual grading queue                 | ⏳                          |
 | 6     | Analytics, exports, email notifications, admin dashboard      | ⏳                          |
@@ -130,21 +130,28 @@ discrimination D = p(top 27%) − p(bottom 27%); "insufficient data" below 10 st
 
 ## Decision log
 
-| Date       | Decision                                                                            | Why                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 2026-11-24 | Keep **Cache Components** (Next 16.4 default)                                       | Future default; per-segment `loading.tsx` + Suspense gives streaming dashboards.       |
-| 2026-11-24 | CSP via headers with `script-src 'unsafe-inline'` (no nonces)                       | Nonce CSP is incompatible with partial prerendering; all other directives locked down. |
-| 2026-11-24 | Pin **Prisma 7.10.1**                                                               | npm `latest` tag pointed at a Prisma 8 release candidate.                              |
-| 2026-11-24 | Env names `DATABASE_URL` (pooled) / `DATABASE_URL_UNPOOLED` (direct)                | Match what the Vercel Neon integration injects.                                        |
-| 2026-11-24 | Email verification and password reset require a button press (POST)                 | Mail scanners pre-fetching links cannot consume tokens.                                |
-| 2026-11-24 | `sessionVersion` on User                                                            | Lets role changes, suspension and password changes revoke JWT sessions immediately.    |
-| 2026-11-24 | `activeLock` + unique index for one active attempt                                  | Schema-native (no raw partial index), enforced by Postgres.                            |
-| 2026-11-24 | Teachers may add topics to subjects they teach (editor + import)                    | Topic tags must be quick to create; admins still own subjects. _(Assumption, Phase 2)_ |
-| 2026-11-24 | Questions used in an exam are archived, not deleted                                 | Keeps historical results and analytics intact.                                         |
-| 2026-11-24 | Copying questions only within the same subject                                      | Topics belong to a subject; avoids orphaned topic links.                               |
-| 2026-11-24 | Import is two stateless requests (validate → commit re-parses the file)             | No file storage on Vercel; what is imported is exactly what was shown.                 |
-| 2026-11-24 | One spreadsheet format for import, export and template                              | Exported files round-trip; seed data uses the same parser.                             |
-| 2026-11-24 | CSV export neutralises formula injection; XLSX writes text cells                    | OWASP CSV-injection guidance.                                                          |
-| 2026-11-24 | Route handlers that mutate check Origin / Sec-Fetch-Site                            | Server Actions get CSRF checks from Next.js; route handlers do not.                    |
-| 2026-11-24 | `logging.serverFunctions: false`                                                    | The dev server otherwise logs Server Action arguments, including login passwords.      |
-| 2026-11-24 | npm audit: 9 findings in CLI/tooling deps (Prisma config, shadcn CLI, exceljs→uuid) | None reachable at runtime; re-assess in Phase 7.                                       |
+| Date       | Decision                                                                                                                | Why                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 2026-11-24 | Keep **Cache Components** (Next 16.4 default)                                                                           | Future default; per-segment `loading.tsx` + Suspense gives streaming dashboards.          |
+| 2026-11-24 | CSP via headers with `script-src 'unsafe-inline'` (no nonces)                                                           | Nonce CSP is incompatible with partial prerendering; all other directives locked down.    |
+| 2026-11-24 | Pin **Prisma 7.10.1**                                                                                                   | npm `latest` tag pointed at a Prisma 8 release candidate.                                 |
+| 2026-11-24 | Env names `DATABASE_URL` (pooled) / `DATABASE_URL_UNPOOLED` (direct)                                                    | Match what the Vercel Neon integration injects.                                           |
+| 2026-11-24 | Email verification and password reset require a button press (POST)                                                     | Mail scanners pre-fetching links cannot consume tokens.                                   |
+| 2026-11-24 | `sessionVersion` on User                                                                                                | Lets role changes, suspension and password changes revoke JWT sessions immediately.       |
+| 2026-11-24 | `activeLock` + unique index for one active attempt                                                                      | Schema-native (no raw partial index), enforced by Postgres.                               |
+| 2026-11-24 | Teachers may add topics to subjects they teach (editor + import)                                                        | Topic tags must be quick to create; admins still own subjects. _(Assumption, Phase 2)_    |
+| 2026-11-24 | Questions used in an exam are archived, not deleted                                                                     | Keeps historical results and analytics intact.                                            |
+| 2026-11-24 | Copying questions only within the same subject                                                                          | Topics belong to a subject; avoids orphaned topic links.                                  |
+| 2026-11-24 | Import is two stateless requests (validate → commit re-parses the file)                                                 | No file storage on Vercel; what is imported is exactly what was shown.                    |
+| 2026-11-24 | One spreadsheet format for import, export and template                                                                  | Exported files round-trip; seed data uses the same parser.                                |
+| 2026-11-24 | CSV export neutralises formula injection; XLSX writes text cells                                                        | OWASP CSV-injection guidance.                                                             |
+| 2026-11-24 | Route handlers that mutate check Origin / Sec-Fetch-Site                                                                | Server Actions get CSRF checks from Next.js; route handlers do not.                       |
+| 2026-11-24 | `logging.serverFunctions: false`                                                                                        | The dev server otherwise logs Server Action arguments, including login passwords.         |
+| 2026-11-24 | npm audit: 9 findings in CLI/tooling deps (Prisma config, shadcn CLI, exceljs→uuid)                                     | None reachable at runtime; re-assess in Phase 7.                                          |
+| 2026-11-24 | Random-rule pools are disjoint; the most specific rule claims questions first                                           | A question can appear at most once per attempt; "2 hard SQL" is not starved by "5 SQL".   |
+| 2026-11-24 | Exam window must be at least as long as the duration                                                                    | Otherwise the duration is meaningless; late starters still get only the remaining window. |
+| 2026-11-24 | After the first attempt only title, instructions, end time (extend), attempts (increase) and result settings may change | Nothing that changes a grade or shortens anyone's time can be edited mid-exam.            |
+| 2026-11-24 | Unpublish allowed until the first attempt; it discards pools and snapshots                                              | Lets teachers fix mistakes without ever changing an exam someone has seen.                |
+| 2026-11-24 | Exam subject is fixed at creation                                                                                       | Question pools and topics are per subject.                                                |
+| 2026-11-24 | Teachers manage their own classes; classes of a subject they teach are also assignable                                  | Admin class management arrives with the admin area (Phase 6). _(Assumption, Phase 3)_     |
+| 2026-11-24 | Publish/unpublish logic takes the DB client as a parameter                                                              | The Server Action and the seed share exactly the same code.                               |
