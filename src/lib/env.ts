@@ -60,7 +60,11 @@ export type ServerEnv = z.infer<typeof envSchema> & {
 
 /** Validates a set of environment variables (exported for tests; the app uses `getEnv`). */
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  const parsed = envSchema.safeParse(source);
+  // `KEY=""` (as in .env.example) means "not set": drop blanks so defaults and optional checks apply.
+  const present = Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ""),
+  );
+  const parsed = envSchema.safeParse(present);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`)

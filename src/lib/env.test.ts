@@ -64,6 +64,25 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(/RESEND_API_KEY/);
   });
 
+  it("treats empty values (as in .env.example) as not set", () => {
+    const env = parseServerEnv({
+      ...base,
+      APP_URL: "",
+      EMAIL_FROM: "",
+      SMTP_HOST: "",
+      SMTP_PORT: " ",
+      RESEND_API_KEY: "",
+      EMAIL_PROVIDER: "smtp",
+      SMTP_USER: "teacher.school@gmail.com",
+      SMTP_PASS: "abcd efgh ijkl mnop",
+    });
+    expect(env.appUrl).toBe("http://localhost:3000");
+    expect(env.SMTP_HOST).toBe("smtp.gmail.com");
+    expect(env.SMTP_PORT).toBe(465);
+    expect(env.emailFrom).toBe("ExamFlow <teacher.school@gmail.com>");
+    expect(() => parseServerEnv({ ...base, EMAIL_PROVIDER: "" })).not.toThrow();
+  });
+
   it("rejects a short auth secret", () => {
     expect(() => parseServerEnv({ ...base, AUTH_SECRET: "short" })).toThrow(/AUTH_SECRET/);
   });
