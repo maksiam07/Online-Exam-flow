@@ -1,42 +1,26 @@
 "use client";
 
-import {
-  BarChart3Icon,
-  BellIcon,
-  BookOpenIcon,
-  ClipboardCheckIcon,
-  FileQuestionIcon,
-  LayoutDashboardIcon,
-  LibraryBigIcon,
-  ListChecksIcon,
-  ScrollTextIcon,
-  SettingsIcon,
-  TrophyIcon,
-  UserCircleIcon,
-  UsersIcon,
-  UsersRoundIcon,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Emoji, type EmojiName } from "@/components/emoji";
 import { cn } from "@/lib/utils";
 import type { NavIcon, NavItem } from "./nav-config";
 
-const ICONS: Record<NavIcon, LucideIcon> = {
-  dashboard: LayoutDashboardIcon,
-  users: UsersIcon,
-  subjects: BookOpenIcon,
-  groups: UsersRoundIcon,
-  reports: BarChart3Icon,
-  audit: ScrollTextIcon,
-  settings: SettingsIcon,
-  questions: FileQuestionIcon,
-  banks: LibraryBigIcon,
-  exams: ListChecksIcon,
-  grading: ClipboardCheckIcon,
-  results: TrophyIcon,
-  profile: UserCircleIcon,
-  notifications: BellIcon,
+const ICONS: Record<NavIcon, EmojiName> = {
+  dashboard: "house",
+  users: "busts",
+  subjects: "books",
+  groups: "school",
+  reports: "bar-chart",
+  audit: "scroll",
+  settings: "gear",
+  questions: "question",
+  banks: "card-file-box",
+  exams: "memo",
+  grading: "check-mark",
+  results: "trophy",
+  profile: "smiling-face",
+  notifications: "bell",
 };
 
 function isActive(pathname: string, href: string, isRoot: boolean): boolean {
@@ -58,7 +42,6 @@ export function SidebarNav({
   const rootHref = items[0]?.href;
 
   const renderItem = (item: NavItem) => {
-    const Icon = ICONS[item.icon];
     const active = isActive(pathname, item.href, item.href === rootHref);
     return (
       <li key={item.href}>
@@ -67,13 +50,13 @@ export function SidebarNav({
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
             active
               ? "bg-sidebar-accent text-sidebar-accent-foreground"
               : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
           )}
         >
-          <Icon className={cn("size-4", active && "text-sidebar-primary")} aria-hidden />
+          <Emoji name={ICONS[item.icon]} size={20} />
           {item.label}
         </Link>
       </li>

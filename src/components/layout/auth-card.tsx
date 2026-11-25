@@ -24,7 +24,7 @@ export function AuthCard({
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>
-          <h1 className="text-xl font-semibold">{title}</h1>
+          <h1 className="text-2xl font-medium">{title}</h1>
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>

@@ -91,7 +91,7 @@ export default function SimpleBarChart({
         />
         <Bar
           dataKey="value"
-          fill="var(--primary)"
+          fill="var(--chart-1)"
           radius={[4, 4, 0, 0]}
           maxBarSize={48}
           isAnimationActive={false}

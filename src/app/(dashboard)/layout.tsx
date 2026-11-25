@@ -60,7 +60,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
-        <div className="flex h-14 items-center border-b px-4">
+        <div className="flex h-16 items-center border-b px-5">
           <Brand href="/dashboard" />
         </div>
         <Suspense fallback={<NavSkeleton />}>
@@ -69,7 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-10">
           <Suspense fallback={<Skeleton className="size-9 md:hidden" />}>
             <MobileNavForUser />
           </Suspense>
@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <UserMenuForUser />
           </Suspense>
         </header>
-        <main id="main" className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main id="main" className="flex-1 px-4 py-8 md:px-10 md:py-10">
           {children}
         </main>
       </div>

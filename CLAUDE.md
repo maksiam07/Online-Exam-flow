@@ -81,6 +81,11 @@ the ERD source is `docs/erd.mmd`.
   first, so the build never runs (or freezes) them.
 - If a CSS change does not show up in dev, Turbopack's cache is stale: stop the server and delete
   `.next/dev`.
+- Look (modelled on a Learny-style template): tokens in `globals.css` (#FAFAFA page, white 18px
+  cards, #262626 text and buttons, radius scale lg 6px / xl 18px; accent colours only for large
+  text). Inter, plus Pattaya for the logo (`font-display`). Emoji are Fluent 3D PNGs in
+  `public/emoji` (MIT) via `src/components/emoji.tsx`; `StatCard`/`EmptyState` turn the Lucide
+  icon they receive into an emoji (`emojiForIcon`).
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.
