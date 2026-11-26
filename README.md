@@ -17,7 +17,8 @@ timed interface; the server grades instantly and produces analytics.
 ## Tech stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui ·
-PostgreSQL on Neon · Prisma 7 · Auth.js v5 · Zod · React Hook Form · Resend · Vitest · Vercel.
+PostgreSQL on Neon · Prisma 7 · Auth.js v5 · Zod · React Hook Form · Nodemailer (Gmail) / Resend ·
+Vitest · Vercel.
 
 ## Quick start
 
@@ -42,7 +43,8 @@ All use the password you set in `SEED_DEMO_PASSWORD`:
 | Student | `student@examflow.test` |
 
 With `EMAIL_PROVIDER=console`, every email (verification, password reset, invitations and
-notifications, including their links) is printed in the terminal running `npm run dev`.
+notifications, including their links) is printed in the terminal running `npm run dev`. With
+`EMAIL_PROVIDER=smtp` and a Gmail App Password they are really sent (see `docs/deployment.md`).
 
 The daily maintenance job can be run by hand while the dev server is up:
 

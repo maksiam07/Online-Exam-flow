@@ -93,7 +93,7 @@ The engine (`src/lib/domain/grading.ts`) is pure and works in integer hundredths
 | Single choice / true-false | the correct option is chosen               | − penalty        |
 | Multiple choice (partial)  | `max(0, c/C − w/W) × marks`                | − penalty        |
 | Short answer               | normalised text matches an accepted answer | − penalty        |
-| Numeric                    | `                                          | x − answer       | ≤ tolerance`, compared exactly | − penalty |
+| Numeric                    | `\|x − answer\| ≤ tolerance` (exact)       | − penalty        |
 | Essay                      | the teacher grades 0..marks                | –                |
 
 Penalty = negative-marking % × marks; blanks are never penalised; totals never go below 0.
@@ -137,7 +137,7 @@ append-only audit log. The OWASP Top 10 mapping and the Phase 7 findings are in
 
 | Level                  | Tool                                | Scope                                                                                                                                 | Result             |
 | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (47 files) | 570 passing        |
+| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (48 files) | 577 passing        |
 | End-to-end             | Playwright                          | Student takes an exam (autosave, resume, submit, result, PDF); teacher results, review, analytics, CSV; access control and CSRF       | 36 passing         |
 | Accessibility          | axe-core (WCAG 2.1 AA)              | 23 pages across all roles plus the exam flow pages; phone width                                                                       | 0 serious/critical |
 | Static                 | TypeScript strict, ESLint, Prettier | Whole code base                                                                                                                       | clean              |
@@ -150,8 +150,10 @@ checks of the HTML and the React Server Component payload.
 
 ## 6. Limitations
 
-- **Email** runs in console mode until a sending domain is verified (see `deployment.md`);
-  student self-registration is therefore off in production and demo accounts are pre-verified.
+- **Email** is sent through a Gmail account (SMTP with an App Password, see `deployment.md`):
+  about 500 messages a day, and first messages may land in spam because they come from a
+  personal address. Sending from a verified domain through Resend (already supported) removes
+  both limits.
 - **Proctoring** is limited to browser focus and fullscreen signals; it cannot detect a second
   device or another person. Signals are meant for the teacher's judgement.
 - **Daily job only** (Vercel Hobby): "starting soon" reminders are a once-a-day digest. Correctness
@@ -164,7 +166,7 @@ checks of the HTML and the React Server Component payload.
 
 ## 7. Future work
 
-Verified email domain; an embedded Unicode font for PDFs; item response theory and reliability
+A verified sending domain (Resend) instead of Gmail; an embedded Unicode font for PDFs; item response theory and reliability
 (KR-20 / Cronbach's α) when every student receives the same items; question versioning in banks;
 LTI integration with a learning management system; per-user notification preferences; more
 question types (matching, ordering, file upload).

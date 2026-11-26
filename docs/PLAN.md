@@ -25,7 +25,8 @@ branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after 
 
 Next.js 16 (App Router, Turbopack, Cache Components, `proxy.ts`), React 19, TypeScript strict ·
 Tailwind v4, shadcn/ui (Radix, "nova" preset) · Neon Postgres + Prisma 7 (`@prisma/adapter-neon`) ·
-Auth.js v5 credentials + JWT, argon2id (`@node-rs/argon2`) · Zod 4, React Hook Form · Resend ·
+Auth.js v5 credentials + JWT, argon2id (`@node-rs/argon2`) · Zod 4, React Hook Form ·
+Nodemailer (Gmail SMTP) / Resend ·
 papaparse, exceljs, `@react-pdf/renderer` · Recharts (lazy) · Vitest, Playwright + axe ·
 ESLint 9 flat config, Prettier, GitHub Actions CI · Vercel (Hobby).
 
@@ -35,7 +36,8 @@ ESLint 9 flat config, Prettier, GitHub Actions CI · Vercel (Hobby).
    and tests, created via the Neon connector. Production uses a Neon database from the Vercel
    Marketplace, provisioned in Phase 8.
 2. **Email:** Resend if a verifiable domain is available; otherwise Nodemailer + Gmail app password.
-   Development uses `EMAIL_PROVIDER=console`. _Open: owner to confirm whether a domain exists (Phase 6/8)._
+   Development uses `EMAIL_PROVIDER=console`. _Decided 2026-11-25: no domain, so Gmail with an
+   App Password (`EMAIL_PROVIDER=smtp`), locally and in production._
 3. **Vercel plan:** Hobby. Cron runs once a day; "exam starting soon" becomes a next-24-hours digest.
 4. **Auth library:** keep Auth.js v5; verification, reset and rate limiting are built in-house.
 5. **Rate limiting:** Postgres table (`RateLimitBucket`), no extra service.
