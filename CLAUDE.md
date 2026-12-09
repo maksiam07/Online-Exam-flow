@@ -83,7 +83,8 @@ the ERD source is `docs/erd.mmd`.
   `.next/dev`.
 - Look (modelled on a Learny-style template): tokens in `globals.css` (#FAFAFA page, white 18px
   cards, #262626 text and buttons, radius scale lg 6px / xl 18px; accent colours only for large
-  text). Inter, plus Pattaya for the logo (`font-display`). Emoji are Fluent 3D PNGs in
+  text). Inter, plus Pattaya for the logo text (`font-display`); the logo mark is the owner's
+  artwork in `public/logo.png` (favicon made from it). Emoji are Fluent 3D PNGs in
   `public/emoji` (MIT) via `src/components/emoji.tsx`; `StatCard`/`EmptyState` turn the Lucide
   icon they receive into an emoji (`emojiForIcon`).
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
