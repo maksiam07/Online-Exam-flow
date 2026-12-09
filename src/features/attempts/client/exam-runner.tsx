@@ -25,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { QuestionImage } from "@/components/question-image";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -331,6 +332,7 @@ function Runner({
               </Button>
             </div>
             <p className="mb-6 text-lg leading-relaxed whitespace-pre-wrap">{current.stem}</p>
+            {current.image ? <QuestionImage image={current.image} className="mb-6" eager /> : null}
             <QuestionInput
               key={current.answerId}
               question={current}

@@ -102,6 +102,8 @@ const snapshotSelect = {
   tolerance: true,
   options: { select: { id: true, text: true, isCorrect: true, position: true } },
   topics: { select: { topic: { select: { name: true } } } },
+  imageAlt: true,
+  image: { select: { id: true, width: true, height: true } },
 } as const;
 
 export type PublishOutcome =
@@ -155,7 +157,10 @@ export async function publishExam(
       for (const row of fixedRows) {
         await tx.examQuestion.update({
           where: { id: row.id },
-          data: { snapshot: snapshotOf.get(row.questionId) },
+          data: {
+            snapshot: snapshotOf.get(row.questionId),
+            imageId: snapshotOf.get(row.questionId)?.image?.id ?? null,
+          },
         });
       }
       const poolRows: Prisma.ExamQuestionCreateManyInput[] = rules.flatMap((rule) =>
@@ -166,6 +171,7 @@ export async function publishExam(
           position,
           marks: rule.marksEach,
           snapshot: snapshotOf.get(questionId),
+          imageId: snapshotOf.get(questionId)?.image?.id ?? null,
         })),
       );
       if (poolRows.length > 0) await tx.examQuestion.createMany({ data: poolRows });

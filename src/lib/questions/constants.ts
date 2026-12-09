@@ -63,6 +63,9 @@ export const QUESTION_LIMITS = {
   topicsMax: 10,
   topicNameMax: 60,
   marksMax: 1000,
+  /** Description of a question picture, read out by screen readers. */
+  imageAltMin: 3,
+  imageAltMax: 300,
 } as const;
 
 export const TRUE_FALSE_OPTION_TEXT = { true: "True", false: "False" } as const;

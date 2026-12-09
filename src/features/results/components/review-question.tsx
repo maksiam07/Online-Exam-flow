@@ -1,5 +1,6 @@
 import { CheckIcon, CircleIcon, MessageSquareTextIcon, SquareIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { QuestionImage } from "@/components/question-image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { QUESTION_TYPE_LABEL } from "@/lib/questions/constants";
 import type { ReviewItem } from "@/lib/results/review";
@@ -106,6 +107,7 @@ export function ReviewQuestion({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="whitespace-pre-wrap">{item.stem}</p>
+        {item.image ? <QuestionImage image={item.image} /> : null}
 
         {isChoice ? (
           <ul className="flex flex-col gap-2">

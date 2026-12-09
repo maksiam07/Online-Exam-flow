@@ -21,6 +21,9 @@ export type QuestionDraft = {
   caseSensitive: boolean;
   numericAnswer: string;
   tolerance: string;
+  /** Uploaded picture ("" = none) and its description. */
+  imageId: string;
+  imageAlt: string;
 };
 
 export function emptyDraft(bankId = ""): QuestionDraft {
@@ -44,6 +47,8 @@ export function emptyDraft(bankId = ""): QuestionDraft {
     caseSensitive: false,
     numericAnswer: "",
     tolerance: "0",
+    imageId: "",
+    imageAlt: "",
   };
 }
 
@@ -57,6 +62,8 @@ export function draftToInput(d: QuestionDraft): Record<string, unknown> {
     difficulty: d.difficulty,
     marks: d.marks,
     topicIds: d.topicIds,
+    imageId: d.imageId,
+    imageAlt: d.imageId ? d.imageAlt : "",
   };
   switch (d.type) {
     case "SINGLE_CHOICE":

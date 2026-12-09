@@ -1,4 +1,5 @@
 import { isAnsweredResponse, outcomeFor, type GradeOutcome } from "@/lib/domain/grading";
+import { toQuestionImageView, type QuestionImageView } from "@/lib/images/question-image-view";
 import { marksToCents } from "@/lib/domain/marks";
 import { displayOrder } from "@/lib/exams/option-keys";
 import { parseStoredResponse } from "@/lib/exams/responses";
@@ -29,6 +30,7 @@ export type ReviewItem = {
   position: number;
   type: QuestionType;
   stem: string;
+  image: QuestionImageView | null;
   marks: string;
   /** null while an essay waits for a teacher. */
   awarded: string | null;
@@ -80,6 +82,7 @@ export function toReviewItem(
     position: answer.position,
     type: snapshot.type,
     stem: snapshot.stem,
+    image: toQuestionImageView(snapshot.image),
     marks,
     awarded: answer.awardedMarks,
     outcome: outcomeFor({

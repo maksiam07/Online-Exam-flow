@@ -168,3 +168,27 @@ describe("banks and topics", () => {
     expect(topicNameSchema.parse("  Query   optimisation ")).toBe("Query optimisation");
   });
 });
+
+describe("question picture", () => {
+  const essay = { ...base, type: "ESSAY" };
+
+  it("is optional", () => {
+    expect(issues(essay)).toEqual([]);
+    expect(issues({ ...essay, imageId: "", imageAlt: "" })).toEqual([]);
+  });
+
+  it("needs a description of at least 3 characters when a picture is attached", () => {
+    expect(issues({ ...essay, imageId: "img1" })).toEqual([
+      {
+        path: "imageAlt",
+        message: "Describe the picture (at least 3 characters) for students who cannot see it",
+      },
+    ]);
+    expect(issues({ ...essay, imageId: "img1", imageAlt: " ab " })).toHaveLength(1);
+    expect(issues({ ...essay, imageId: "img1", imageAlt: "A right-angled triangle" })).toEqual([]);
+  });
+
+  it("limits the description length", () => {
+    expect(issues({ ...essay, imageId: "img1", imageAlt: "x".repeat(301) })).toHaveLength(1);
+  });
+});

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { finalizeExpiredAttempts } from "@/features/attempts/attempt-service";
 import { ensureResults } from "@/features/grading/grading-service";
+import { deleteUnusedQuestionImages } from "@/features/questions/image-service";
 import {
   deliverNotificationEmails,
   notifyAutomaticReleases,
@@ -69,6 +70,7 @@ export async function GET(request: Request): Promise<Response> {
           })
         ).count,
     },
+    { name: "deletedUnusedImages", run: () => deleteUnusedQuestionImages(now) },
   ];
 
   const summary: Record<string, unknown> = {};

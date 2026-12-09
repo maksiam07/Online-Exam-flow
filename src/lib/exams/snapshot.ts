@@ -21,12 +21,27 @@ export const questionSnapshotSchema = z.object({
   numericAnswer: z.string().nullable(),
   tolerance: z.string().nullable(),
   topics: z.array(z.string()),
+  /** Picture shown with the question (Phase 10). Older snapshots have none. */
+  image: z
+    .object({
+      id: z.string(),
+      alt: z.string(),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    })
+    .nullable()
+    .default(null),
 });
 
 export type QuestionSnapshot = z.infer<typeof questionSnapshotSchema>;
 
 export function buildQuestionSnapshot(
-  question: Omit<StoredQuestion, "defaultMarks"> & { id: string; topics: string[] },
+  question: Omit<StoredQuestion, "defaultMarks"> & {
+    id: string;
+    topics: string[];
+    image?: { id: string; width: number; height: number } | null;
+    imageAlt?: string | null;
+  },
 ): QuestionSnapshot {
   return {
     v: 1,
@@ -44,6 +59,14 @@ export function buildQuestionSnapshot(
     numericAnswer: question.numericAnswer === null ? null : decimalString(question.numericAnswer),
     tolerance: question.tolerance === null ? null : decimalString(question.tolerance),
     topics: [...question.topics].sort(),
+    image: question.image
+      ? {
+          id: question.image.id,
+          alt: question.imageAlt ?? "",
+          width: question.image.width,
+          height: question.image.height,
+        }
+      : null,
   };
 }
 

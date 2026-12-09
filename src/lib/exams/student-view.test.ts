@@ -20,6 +20,7 @@ const snapshot: QuestionSnapshot = {
   numericAnswer: "424242",
   tolerance: "0.5",
   topics: ["SECRET-TOPIC"],
+  image: { id: "img-1", alt: "Number line from 0 to 6", width: 640, height: 160 },
 };
 
 const answer = {
@@ -38,6 +39,7 @@ describe("toStudentQuestion (answer-key leak protection)", () => {
       [
         "answerId",
         "flagged",
+        "image",
         "marks",
         "options",
         "position",
@@ -48,6 +50,16 @@ describe("toStudentQuestion (answer-key leak protection)", () => {
         "type",
       ].sort(),
     );
+  });
+
+  it("passes the picture as an access-checked link with its description only", () => {
+    expect(toStudentQuestion(snapshot, answer, "2").image).toEqual({
+      src: "/api/question-images/img-1",
+      alt: "Number line from 0 to 6",
+      width: 640,
+      height: 160,
+    });
+    expect(toStudentQuestion({ ...snapshot, image: null }, answer, "2").image).toBeNull();
   });
 
   it("never includes correctness, accepted answers, numeric keys, explanations, topics or real option ids", () => {

@@ -24,7 +24,18 @@ export type FixtureQuestion = {
   numericAnswer: string | null;
 };
 
-export type E2EFixture = { examId: string; examTitle: string; questions: FixtureQuestion[] };
+/** The exam's first question carries a picture (frozen into the exam only, not the bank). */
+export type FixtureImage = { id: string; stem: string; alt: string };
+
+export type E2EFixture = {
+  examId: string;
+  examTitle: string;
+  questions: FixtureQuestion[];
+  image: FixtureImage;
+};
+
+/** Questions the picture-upload test creates; removed again by prepare-db. */
+export const PICTURE_QUESTION_PREFIX = "E2E picture question";
 
 export function readFixture(): E2EFixture {
   return JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as E2EFixture;

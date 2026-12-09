@@ -4,6 +4,7 @@ import { ensureResults, gradeAttemptSafely } from "@/features/grading/grading-se
 import { assignedToStudentWhere, readableExamWhere } from "@/lib/exams/access";
 import { examPhase } from "@/lib/exams/phase";
 import { parseStoredResponse } from "@/lib/exams/responses";
+import { toQuestionImageView } from "@/lib/images/question-image-view";
 import { parseQuestionSnapshot } from "@/lib/exams/snapshot";
 import { decimalString } from "@/lib/questions/persist";
 import type { CurrentUser } from "@/lib/rbac/access";
@@ -484,6 +485,7 @@ export async function getGradingQueue(user: CurrentUser, examId: string | null, 
         question: {
           type: snapshot.type,
           stem: snapshot.stem,
+          image: toQuestionImageView(snapshot.image),
           /** Teachers write the marking guidance in the explanation field. */
           guidance: snapshot.explanation,
           marks: decimalString(a.examQuestion.marks),

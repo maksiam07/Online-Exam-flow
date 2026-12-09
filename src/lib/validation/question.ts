@@ -55,6 +55,14 @@ const baseFields = {
     .array(z.string().min(1))
     .max(L.topicsMax, `Pick at most ${L.topicsMax} topics`)
     .default([]),
+  /** Picture uploaded beforehand through /api/question-images; omitted = no picture. */
+  imageId: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  imageAlt: optionalText(L.imageAltMax),
 };
 
 const optionsArray = z
@@ -156,14 +164,25 @@ const numeric = z.object({
 
 const essay = z.object({ ...baseFields, type: z.literal("ESSAY") });
 
-export const questionInputSchema = z.discriminatedUnion("type", [
-  singleChoice,
-  multipleChoice,
-  trueFalse,
-  shortAnswer,
-  numeric,
-  essay,
-]);
+export const questionInputSchema = z
+  .discriminatedUnion("type", [
+    singleChoice,
+    multipleChoice,
+    trueFalse,
+    shortAnswer,
+    numeric,
+    essay,
+  ])
+  .superRefine((q, ctx) => {
+    // A picture needs a description, so students using a screen reader get the same question.
+    if (q.imageId && (!q.imageAlt || q.imageAlt.length < L.imageAltMin)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["imageAlt"],
+        message: "Describe the picture (at least 3 characters) for students who cannot see it",
+      });
+    }
+  });
 export type QuestionInput = z.output<typeof questionInputSchema>;
 export type QuestionInputRaw = z.input<typeof questionInputSchema>;
 

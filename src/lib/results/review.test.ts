@@ -20,6 +20,7 @@ const snapshot: QuestionSnapshot = {
   numericAnswer: "424242",
   tolerance: "0.5",
   topics: ["SECRET-TOPIC"],
+  image: { id: "img-1", alt: "Number line from 0 to 6", width: 640, height: 160 },
 };
 
 const answer: ReviewAnswerRow = {

@@ -14,6 +14,8 @@ export type QuestionRecord = {
   caseSensitive: boolean;
   numericAnswer: string | null;
   tolerance: string | null;
+  imageId: string | null;
+  imageAlt: string | null;
 };
 
 export type OptionRecord = { id?: string; text: string; isCorrect: boolean; position: number };
@@ -38,6 +40,9 @@ export function toQuestionRecord(input: QuestionInput): {
     caseSensitive: false,
     numericAnswer: null,
     tolerance: null,
+    // The description is kept only together with a picture (both or neither, CHECK).
+    imageId: input.imageId ?? null,
+    imageAlt: input.imageId ? (input.imageAlt ?? null) : null,
   };
 
   switch (input.type) {

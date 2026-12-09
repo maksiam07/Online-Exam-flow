@@ -1,4 +1,5 @@
 import "server-only";
+import { toQuestionImageView } from "@/lib/images/question-image-view";
 import type { CurrentUser } from "@/lib/rbac/access";
 import { canManageBank, visibleBanksWhere } from "@/lib/questions/access";
 import { QUESTION_PAGE_SIZE, questionWhere, type QuestionFilters } from "@/lib/questions/filters";
@@ -155,6 +156,8 @@ export async function getQuestionDetail(user: CurrentUser, questionId: string) {
       archived: true,
       createdAt: true,
       updatedAt: true,
+      imageAlt: true,
+      image: { select: { id: true, width: true, height: true } },
       author: { select: { name: true } },
       bank: {
         select: {
@@ -180,6 +183,9 @@ export async function getQuestionDetail(user: CurrentUser, questionId: string) {
     marks: decimalString(question.defaultMarks),
     canEdit: canManageBank(user, question.bank),
     topics: question.topics.map((t) => t.topic),
+    imageView: toQuestionImageView(
+      question.image ? { ...question.image, alt: question.imageAlt ?? "" } : null,
+    ),
   };
 }
 
@@ -204,6 +210,8 @@ export async function getQuestionDraft(
       caseSensitive: true,
       numericAnswer: true,
       tolerance: true,
+      imageId: true,
+      imageAlt: true,
       options: {
         orderBy: { position: "asc" },
         select: { id: true, text: true, isCorrect: true, position: true },
@@ -234,5 +242,7 @@ export async function getQuestionDraft(
     caseSensitive: q.caseSensitive,
     numericAnswer: decimalString(q.numericAnswer),
     tolerance: q.tolerance === null ? "0" : decimalString(q.tolerance),
+    imageId: q.imageId ?? "",
+    imageAlt: q.imageAlt ?? "",
   };
 }

@@ -25,6 +25,7 @@ export type AuditAction =
   | "question.duplicate"
   | "question.import"
   | "question.export"
+  | "question.image_upload"
   | "exam.create"
   | "exam.update"
   | "exam.delete"

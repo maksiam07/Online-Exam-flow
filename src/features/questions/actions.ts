@@ -1,6 +1,7 @@
 "use server";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { canAttachImage } from "@/features/questions/image-service";
 import { canManageBank, visibleBanksWhere } from "@/lib/questions/access";
 import { toQuestionRecord } from "@/lib/questions/persist";
 import { authorizeRequest } from "@/lib/rbac/guards";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/validation/question";
 
 const NOT_FOUND = "That item no longer exists or you do not have access to it.";
+const PICTURE_NOT_YOURS = "Upload the picture again: it could not be found for your account.";
 
 async function authorizeTeacher(): Promise<
   { ok: true; user: CurrentUser } | { ok: false; result: ActionResult<never> }
@@ -179,6 +181,9 @@ export async function createQuestionAction(input: unknown): Promise<ActionResult
   if (!parsed.ok) return parsed.result;
   const problem = await checkQuestionTargets(auth.user, parsed.data);
   if (problem) return problem;
+  if (parsed.data.imageId && !(await canAttachImage(auth.user.id, parsed.data.imageId, null))) {
+    return failure(PICTURE_NOT_YOURS);
+  }
 
   const { record, options } = toQuestionRecord(parsed.data);
   const question = await db.question.create({
@@ -208,11 +213,21 @@ export async function updateQuestionAction(
 
   const existing = await db.question.findUnique({
     where: { id: questionId },
-    select: { bank: { select: { ownerId: true } }, options: { select: { id: true } } },
+    select: {
+      bank: { select: { ownerId: true } },
+      options: { select: { id: true } },
+      imageId: true,
+    },
   });
   if (!existing || !canManageBank(auth.user, existing.bank)) return failure(NOT_FOUND);
   const problem = await checkQuestionTargets(auth.user, parsed.data);
   if (problem) return problem;
+  if (
+    parsed.data.imageId &&
+    !(await canAttachImage(auth.user.id, parsed.data.imageId, existing.imageId))
+  ) {
+    return failure(PICTURE_NOT_YOURS);
+  }
 
   const { record, options } = toQuestionRecord(parsed.data);
   const existingOptionIds = new Set(existing.options.map((o) => o.id));
@@ -342,6 +357,8 @@ export async function duplicateQuestionAction(
       caseSensitive: source.caseSensitive,
       numericAnswer: source.numericAnswer,
       tolerance: source.tolerance,
+      imageId: source.imageId,
+      imageAlt: source.imageAlt,
       options: {
         create: source.options.map(({ text, isCorrect, position }) => ({
           text,

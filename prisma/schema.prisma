@@ -158,6 +158,7 @@ model User {
   auditLogs            AuditLog[]
   notifications        Notification[]
   settingsUpdated      SystemSetting[]
+  questionImages       QuestionImage[]
 
   @@index([roleId])
   @@index([createdAt])
@@ -178,11 +179,11 @@ model AuthToken {
 }
 
 model Subject {
-  id          String  @id @default(cuid())
-  code        String  @unique
+  id          String   @id @default(cuid())
+  code        String   @unique
   name        String
   description String?
-  archived    Boolean @default(false)
+  archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   teachers      SubjectTeacher[]
@@ -268,28 +269,32 @@ model QuestionBank {
 }
 
 model Question {
-  id              String       @id @default(cuid())
+  id              String         @id @default(cuid())
   bankId          String
-  bank            QuestionBank @relation(fields: [bankId], references: [id])
+  bank            QuestionBank   @relation(fields: [bankId], references: [id])
   authorId        String
-  author          User         @relation(fields: [authorId], references: [id])
+  author          User           @relation(fields: [authorId], references: [id])
   type            QuestionType
   stem            String
   explanation     String?
-  difficulty      Difficulty   @default(MEDIUM)
-  defaultMarks    Decimal      @db.Decimal(6, 2)
+  difficulty      Difficulty     @default(MEDIUM)
+  defaultMarks    Decimal        @db.Decimal(6, 2)
   /// Only meaningful for MULTIPLE_CHOICE.
-  scoringMode     ScoringMode  @default(PARTIAL)
+  scoringMode     ScoringMode    @default(PARTIAL)
   /// SHORT_ANSWER only: any of these (after normalisation) is correct.
-  acceptedAnswers String[]     @default([])
-  caseSensitive   Boolean      @default(false)
+  acceptedAnswers String[]       @default([])
+  caseSensitive   Boolean        @default(false)
   /// NUMERIC only.
-  numericAnswer   Decimal?     @db.Decimal(18, 6)
+  numericAnswer   Decimal?       @db.Decimal(18, 6)
   /// NUMERIC only: absolute tolerance, |response − answer| ≤ tolerance.
-  tolerance       Decimal?     @db.Decimal(18, 6)
-  archived        Boolean      @default(false)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  tolerance       Decimal?       @db.Decimal(18, 6)
+  archived        Boolean        @default(false)
+  /// Optional picture shown with the question; imageAlt describes it (both or neither, CHECK).
+  imageId         String?
+  image           QuestionImage? @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  imageAlt        String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   options       Option[]
   topics        QuestionTopic[]
@@ -297,6 +302,7 @@ model Question {
 
   @@index([bankId, archived])
   @@index([authorId])
+  @@index([imageId])
   @@index([type, difficulty])
 }
 
@@ -352,11 +358,11 @@ model Exam {
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
-  rules         ExamRule[]
-  questions     ExamQuestion[]
-  assignments   ExamAssignment[]
-  attempts      Attempt[]
-  results       Result[]
+  rules       ExamRule[]
+  questions   ExamQuestion[]
+  assignments ExamAssignment[]
+  attempts    Attempt[]
+  results     Result[]
 
   @@index([createdById, status])
   @@index([subjectId])
@@ -384,24 +390,49 @@ model ExamRule {
 }
 
 model ExamQuestion {
-  id         String    @id @default(cuid())
+  id         String         @id @default(cuid())
   examId     String
-  exam       Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  exam       Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
   questionId String
-  question   Question  @relation(fields: [questionId], references: [id])
+  question   Question       @relation(fields: [questionId], references: [id])
   /// null = a fixed question every student gets; otherwise part of this rule's pool.
   ruleId     String?
-  rule       ExamRule? @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  rule       ExamRule?      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   position   Int
-  marks      Decimal   @db.Decimal(6, 2)
+  marks      Decimal        @db.Decimal(6, 2)
   /// Frozen copy of the question (incl. answer key) taken at publish. Grading reads only this.
   snapshot   Json?
+  /// The picture frozen with the snapshot; keeps the image row alive and drives access checks.
+  imageId    String?
+  image      QuestionImage? @relation(fields: [imageId], references: [id], onDelete: Restrict)
 
   answers Answer[]
 
   @@unique([examId, questionId])
   @@index([ruleId])
   @@index([questionId])
+  @@index([imageId])
+}
+
+/// A question picture, re-encoded on upload to WebP (at most 1600 px, metadata removed).
+/// Rows never change: replacing a picture adds a row. The daily job deletes rows that no
+/// question and no exam snapshot uses any more (after a day, so unsaved uploads survive).
+model QuestionImage {
+  id           String   @id @default(cuid())
+  data         Bytes
+  mimeType     String   @default("image/webp")
+  width        Int
+  height       Int
+  sizeBytes    Int
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+
+  questions     Question[]
+  examQuestions ExamQuestion[]
+
+  @@index([uploadedById])
+  @@index([createdAt])
 }
 
 /// Exactly one of groupId / studentId is set (CHECK constraint in the migration).

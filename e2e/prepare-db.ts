@@ -8,10 +8,36 @@
 import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import { PrismaNeon } from "@prisma/adapter-neon";
+import sharp from "sharp";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { publishExam } from "../src/features/exams/publish-service";
 import { hashPassword } from "../src/lib/auth/password";
-import { E2E, FIXTURE_PATH, type E2EFixture, type FixtureQuestion } from "./fixture";
+import { processQuestionImage } from "../src/lib/images/question-image";
+import {
+  E2E,
+  FIXTURE_PATH,
+  PICTURE_QUESTION_PREFIX,
+  type E2EFixture,
+  type FixtureQuestion,
+} from "./fixture";
+
+const PICTURE_ALT = "Bar chart with three blue bars of rising height";
+
+/** A small generated chart, so the run needs no image files. */
+async function testPicture(): Promise<Buffer> {
+  const bar = (height: number) =>
+    sharp({ create: { width: 80, height, channels: 3, background: "#1d4ed8" } })
+      .png()
+      .toBuffer();
+  return sharp({ create: { width: 480, height: 240, channels: 3, background: "#f8fafc" } })
+    .composite([
+      { input: await bar(60), left: 60, top: 160 },
+      { input: await bar(120), left: 200, top: 100 },
+      { input: await bar(200), left: 340, top: 20 },
+    ])
+    .png()
+    .toBuffer();
+}
 
 const QUESTION_TYPES = ["SINGLE_CHOICE", "TRUE_FALSE", "MULTIPLE_CHOICE", "NUMERIC"] as const;
 
@@ -57,6 +83,17 @@ async function prepare() {
     await db.attempt.deleteMany({ where: { examId: { in: oldIds } } });
     await db.exam.deleteMany({ where: { id: { in: oldIds } } });
     await db.notification.deleteMany({ where: { userId: student.id } });
+    // Questions made by the picture-upload test, then pictures nothing uses any more.
+    await db.question.deleteMany({
+      where: {
+        authorId: teacher.id,
+        stem: { startsWith: PICTURE_QUESTION_PREFIX },
+        examQuestions: { none: {} },
+      },
+    });
+    await db.questionImage.deleteMany({
+      where: { uploadedById: teacher.id, questions: { none: {} }, examQuestions: { none: {} } },
+    });
 
     // Login attempts are rate limited; a test database starts every run with a clean slate.
     await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "login:" } } });
@@ -106,13 +143,44 @@ async function prepare() {
       data: { startsAt: new Date(now.getTime() - 60_000) },
     });
 
+    // Give the first question a picture in this exam's frozen copy (the bank stays unchanged).
+    const processed = await processQuestionImage(await testPicture());
+    if (!processed.ok) throw new Error(`Could not prepare the test picture: ${processed.error}`);
+    const picture = await db.questionImage.create({
+      data: {
+        data: new Uint8Array(processed.image.data),
+        width: processed.image.width,
+        height: processed.image.height,
+        sizeBytes: processed.image.sizeBytes,
+        uploadedById: teacher.id,
+      },
+    });
+    const firstRow = await db.examQuestion.findFirstOrThrow({
+      where: { examId: exam.id, questionId: picked[0]!.id },
+    });
+    await db.examQuestion.update({
+      where: { id: firstRow.id },
+      data: {
+        imageId: picture.id,
+        snapshot: {
+          ...(firstRow.snapshot as Record<string, unknown>),
+          image: { id: picture.id, alt: PICTURE_ALT, width: picture.width, height: picture.height },
+        },
+      },
+    });
+
     const questions: FixtureQuestion[] = picked.map((q) => ({
       type: q.type as FixtureQuestion["type"],
       stem: q.stem,
       correctOptions: q.options.filter((o) => o.isCorrect).map((o) => o.text),
       numericAnswer: q.numericAnswer?.toString() ?? null,
     }));
-    const fixture: E2EFixture = { examId: exam.id, examTitle: exam.title, questions };
+    const fixture: E2EFixture = {
+      examId: exam.id,
+      examTitle: exam.title,
+      questions,
+      image: { id: picture.id, stem: picked[0]!.stem, alt: PICTURE_ALT },
+    };
     writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2));
   } finally {
     await db.$disconnect();

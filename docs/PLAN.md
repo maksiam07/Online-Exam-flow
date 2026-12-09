@@ -18,6 +18,7 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 7     | Hardening: security review, performance, accessibility, tests | ✅ approved, merged |
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
 | 9     | Branding: logo, display font, area colours, dark mode         | ✅ approved, merged |
+| 10    | Question pictures: upload, exam display, access control       | ⏳ for approval     |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
@@ -222,3 +223,6 @@ the hundredth. Blank answers always score 0 and are never penalised.
 | 2026-12-09 | Phase 9 branding: owner's logo (header, sidebar, emails, icons); Plus Jakarta Sans replaces Pattaya for the name and headings          | Owner request; Jakarta pairs with Inter, reads well at heading sizes, variable 200-800.                      |
 | 2026-12-09 | Accent colour per area via `data-area` (public, admin, teacher, student, insights, exam); frame coloured through `:has()`              | Pages feel distinct; colours live only in globals.css; all accents pass WCAG AA (checked by axe).            |
 | 2026-12-09 | Dark mode follows `prefers-color-scheme` (no toggle); dark accents are light with near-black text                                      | Owner request; no new dependency or theme script; axe checks dark pages too.                                 |
+| 2026-12-09 | Phase 10: one optional picture per question, stored in Postgres (`QuestionImage`, re-encoded to WebP <= 1600 px, no EXIF)              | Owner decision: no new service or account; access checks stay in our own route.                              |
+| 2026-12-09 | Pictures are frozen into exam snapshots (`ExamQuestion.imageId`); students load them only after starting that exam                     | No leak before the exam opens; later edits to the bank never change a running exam.                          |
+| 2026-12-09 | `sharp` 0.35.5 pinned as a direct dependency (it was already installed through Next.js)                                                | Decodes and re-encodes uploads on the server; strips metadata such as GPS.                                   |

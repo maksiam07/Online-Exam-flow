@@ -51,4 +51,6 @@ export const RATE_LIMITS = {
   adminEmailsPerAdmin: { limit: 60, windowSeconds: 60 * 60 },
   // PDF and spreadsheet generation are the most CPU-heavy requests a user can make.
   downloadsPerUser: { limit: 60, windowSeconds: 10 * 60 },
+  // Question pictures are decoded and re-encoded on upload (CPU) and stored in the database.
+  imageUploadsPerUser: { limit: 60, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

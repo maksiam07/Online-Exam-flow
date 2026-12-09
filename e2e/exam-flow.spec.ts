@@ -28,6 +28,17 @@ async function currentQuestion(page: Page, questions: FixtureQuestion[]) {
   return question!;
 }
 
+/** The question picture is shown, described and actually loaded. */
+async function expectPicture(page: Page, alt: string) {
+  // Inside the "Enlarge picture: …" button (button children are presentational in ARIA).
+  await expect(page.getByRole("button", { name: `Enlarge picture: ${alt}` })).toBeVisible();
+  const image = page.locator(`article img[alt="${alt}"]`);
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+}
+
 test.describe("student takes an exam", () => {
   test.use({ storageState: AUTH_FILE.student });
 
@@ -38,6 +49,10 @@ test.describe("student takes an exam", () => {
     await page.getByRole("link", { name: fixture.examTitle }).click();
     await expect(page.getByRole("heading", { name: fixture.examTitle })).toBeVisible();
     await expectNoSeriousA11yViolations(page, "exam lobby");
+
+    // The question picture cannot be fetched before the exam is started.
+    const pictureUrl = `/api/question-images/${fixture.image.id}`;
+    expect((await page.request.get(pictureUrl)).status()).toBe(404);
 
     await page.getByRole("button", { name: "Start exam" }).click();
     await page.getByRole("button", { name: "Start now" }).click();
@@ -62,14 +77,26 @@ test.describe("student takes an exam", () => {
       ).toBeChecked();
     }
 
-    // Answer the rest.
+    // Answer the rest, checking the picture where it belongs.
+    let sawPicture = first.stem === fixture.image.stem;
+    if (sawPicture) await expectPicture(page, fixture.image.alt);
     for (let i = 1; i < fixture.questions.length; i++) {
       await page.getByRole("button", { name: /^Next/ }).click();
       await expect(
         page.getByRole("heading", { name: `Question ${i + 1} of ${fixture.questions.length}` }),
       ).toBeVisible();
-      await answer(page, await currentQuestion(page, fixture.questions));
+      const question = await currentQuestion(page, fixture.questions);
+      if (question.stem === fixture.image.stem) {
+        await expectPicture(page, fixture.image.alt);
+        sawPicture = true;
+      }
+      await answer(page, question);
     }
+    expect(sawPicture, "the question with a picture was shown").toBe(true);
+    // Once started, the student may load it.
+    const picture = await page.request.get(pictureUrl);
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toBe("image/webp");
 
     await page.getByRole("button", { name: "Review and submit" }).click();
     await page.getByRole("button", { name: "Submit now" }).click();

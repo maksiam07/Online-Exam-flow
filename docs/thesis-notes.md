@@ -19,6 +19,8 @@ An online examination and quiz system for a university course, with three roles:
 
 Grading is automatic for single and multiple choice, true/false, short answer and numeric
 questions (with partial credit and optional negative marking); essays are graded by teachers.
+Any question can carry a picture (diagram, graph or photo) with a written description for
+screen readers; students can enlarge it during the exam.
 
 ## 2. Architecture
 
@@ -158,7 +160,10 @@ checks of the HTML and the React Server Component payload.
   device or another person. Signals are meant for the teacher's judgement.
 - **Daily job only** (Vercel Hobby): "starting soon" reminders are a once-a-day digest. Correctness
   never depends on the job.
-- **PDF slip** uses a built-in font, so names in non-Latin scripts print as "?".
+- **PDF slip** uses a built-in font, so names in non-Latin scripts print as "?". It lists
+  question text only, without pictures.
+- **Pictures** are added in the question editor; the spreadsheet import and export carry text
+  only. They are stored in the database (about 0.1–0.4 MB each after re-encoding).
 - **Scale:** analytics and reports load results into memory (bounded queries); fine for courses
   of hundreds of students, not for a whole university without SQL-side aggregation.
 - **Item analysis** follows classical test theory; small classes (< 10) get no discrimination

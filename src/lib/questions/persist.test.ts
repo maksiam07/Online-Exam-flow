@@ -89,3 +89,17 @@ describe("decimalString", () => {
     expect(decimalString(input)).toBe(expected);
   });
 });
+
+describe("toQuestionRecord picture", () => {
+  it("stores the picture with its description", () => {
+    const { record } = toQuestionRecord(
+      parse({ type: "ESSAY", imageId: "img1", imageAlt: "Graph of y = x²" }),
+    );
+    expect([record.imageId, record.imageAlt]).toEqual(["img1", "Graph of y = x²"]);
+  });
+
+  it("stores neither when there is no picture (a stray description is dropped)", () => {
+    const { record } = toQuestionRecord(parse({ type: "ESSAY", imageAlt: "left over" }));
+    expect([record.imageId, record.imageAlt]).toEqual([null, null]);
+  });
+});

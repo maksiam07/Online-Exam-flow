@@ -1,3 +1,4 @@
+import { toQuestionImageView, type QuestionImageView } from "@/lib/images/question-image-view";
 import type { QuestionType } from "@/lib/questions/constants";
 import { displayOrder, keyFor, responseToKeys } from "./option-keys";
 import { parseStoredResponse, type StoredResponse } from "./responses";
@@ -14,6 +15,8 @@ export type StudentQuestion = {
   position: number;
   type: QuestionType;
   stem: string;
+  /** Picture shown with the question; loaded through the access-checked route. */
+  image: QuestionImageView | null;
   marks: string;
   options: Array<{ id: string; text: string }>;
   response: StoredResponse | null;
@@ -47,6 +50,7 @@ export function toStudentQuestion(
     position: answer.position,
     type: snapshot.type,
     stem: snapshot.stem,
+    image: toQuestionImageView(snapshot.image),
     marks,
     options: order.map((id, index) => ({ id: keyFor(index), text: textById.get(id) ?? "" })),
     response: responseToKeys(parseStoredResponse(answer.response), order),

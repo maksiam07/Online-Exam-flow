@@ -44,6 +44,7 @@ import { questionInputSchema } from "@/lib/validation/question";
 import { cn } from "@/lib/utils";
 import { createQuestionAction, createTopicAction, updateQuestionAction } from "../actions";
 import { draftToInput, emptyDraft, inputPathToDraftPath, type QuestionDraft } from "../draft";
+import { QuestionImageField } from "./question-image-field";
 import type { OwnBank, TaughtSubject } from "../queries";
 
 /** Validates the draft with the same schema the server uses, reporting errors on form fields. */
@@ -91,6 +92,7 @@ export function QuestionForm({
   const bankId = useWatch({ control, name: "bankId" });
   const topicIds = useWatch({ control, name: "topicIds" });
   const watchedOptions = useWatch({ control, name: "options" });
+  const imageId = useWatch({ control, name: "imageId" });
 
   const bank = banks.find((b) => b.id === bankId);
   const subject = subjects.find((s) => s.id === bank?.subjectId);
@@ -254,6 +256,16 @@ export function QuestionForm({
                 />
                 {errors.stem?.message ? <FieldError>{errors.stem.message}</FieldError> : null}
               </Field>
+
+              <QuestionImageField
+                imageId={imageId}
+                onImageChange={(id) => {
+                  setValue("imageId", id, validateOpts);
+                  if (!id) setValue("imageAlt", "", validateOpts);
+                }}
+                altRegistration={register("imageAlt")}
+                altError={errors.imageAlt?.message}
+              />
 
               {isChoice ? (
                 <FieldSet>

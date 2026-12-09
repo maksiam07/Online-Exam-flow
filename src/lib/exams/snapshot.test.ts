@@ -47,6 +47,27 @@ describe("question snapshots", () => {
     expect(parseQuestionSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap);
   });
 
+  it("freezes the picture with its description, or none", () => {
+    expect(buildQuestionSnapshot(question).image).toBeNull();
+    const snap = buildQuestionSnapshot({
+      ...question,
+      image: { id: "img1", width: 800, height: 450 },
+      imageAlt: "Venn diagram of A and B",
+    });
+    expect(snap.image).toEqual({
+      id: "img1",
+      alt: "Venn diagram of A and B",
+      width: 800,
+      height: 450,
+    });
+    expect(parseQuestionSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap);
+  });
+
+  it("reads snapshots published before pictures existed", () => {
+    const { image: _image, ...legacy } = buildQuestionSnapshot(question);
+    expect(parseQuestionSnapshot(legacy).image).toBeNull();
+  });
+
   it("rejects malformed or future-version snapshots", () => {
     expect(() => parseQuestionSnapshot({ ...buildQuestionSnapshot(question), v: 2 })).toThrow();
     expect(() => parseQuestionSnapshot({ v: 1 })).toThrow();

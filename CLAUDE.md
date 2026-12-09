@@ -92,6 +92,13 @@ the ERD source is `docs/erd.mmd`.
   colours in components. Dark mode follows `prefers-color-scheme` (the `dark:` variant). Emoji are Fluent 3D PNGs in
   `public/emoji` (MIT) via `src/components/emoji.tsx`; `StatCard`/`EmptyState` turn the Lucide
   icon they receive into an emoji (`emojiForIcon`).
+- Question pictures: `QuestionImage` rows (bytes in Postgres) are uploaded via
+  `POST /api/question-images` and re-encoded by `src/lib/images/question-image.ts` (sharp; never
+  import it into client code: browser-safe helpers are in `question-image-view.ts`). They are
+  served only by `GET /api/question-images/[id]` after `canViewQuestionImage`
+  (`src/lib/questions/image-access.ts`): students only for questions in their own attempts.
+  Publishing freezes the picture into the snapshot and `ExamQuestion.imageId`; the daily job
+  deletes unused pictures after a day. A picture always needs `imageAlt` (CHECK + Zod).
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.

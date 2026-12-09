@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
+import { QuestionImage } from "@/components/question-image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { GradeAnswerForm } from "@/features/results/components/grade-answer-form";
 import { getGradingQueue } from "@/features/results/queries";
@@ -115,6 +116,7 @@ export default async function GradingPage({ searchParams }: PageProps<"/teacher/
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
                     <p className="whitespace-pre-wrap">{item.question.stem}</p>
+                    {item.question.image ? <QuestionImage image={item.question.image} /> : null}
                     {item.question.guidance ? (
                       <div className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
                         <p className="mb-1 text-xs font-medium text-muted-foreground">

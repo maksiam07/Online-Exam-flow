@@ -1,4 +1,5 @@
 import { CheckCircle2Icon, CircleIcon, SquareCheckIcon, SquareIcon } from "lucide-react";
+import { QuestionImage } from "@/components/question-image";
 import { Badge } from "@/components/ui/badge";
 import {
   DIFFICULTY_LABEL,
@@ -26,6 +27,7 @@ export function QuestionPreview({ question }: { question: QuestionDetail }) {
       </div>
 
       <p className="text-lg leading-relaxed whitespace-pre-wrap">{question.stem}</p>
+      {question.imageView ? <QuestionImage image={question.imageView} /> : null}
 
       {question.options.length > 0 ? (
         <ul className="flex flex-col gap-2" aria-label="Options and answer key">
