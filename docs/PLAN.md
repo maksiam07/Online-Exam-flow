@@ -17,7 +17,7 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 6     | Analytics, exports, email notifications, admin dashboard      | ✅ approved, merged |
 | 7     | Hardening: security review, performance, accessibility, tests | ✅ approved, merged |
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
-| 9     | Branding: logo, display font, area colours, dark mode         | ⏳ for approval     |
+| 9     | Branding: logo, display font, area colours, dark mode         | ✅ approved, merged |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
