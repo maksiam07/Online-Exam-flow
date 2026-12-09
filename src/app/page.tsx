@@ -97,7 +97,7 @@ export default function LandingPage() {
           <p className="mb-6 inline-flex items-center gap-1.5 rounded-lg bg-(--tint-blue) px-3 py-1.5 text-sm font-medium text-(--brand-blue)">
             Online Examination &amp; Quiz System
           </p>
-          <h1 className="mx-auto max-w-3xl text-4xl font-medium tracking-[-0.04em] text-balance sm:text-6xl sm:leading-[1.2]">
+          <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-[-0.025em] text-balance sm:text-6xl sm:leading-[1.2]">
             Run exams online. Get grades in seconds.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
