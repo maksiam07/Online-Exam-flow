@@ -15,7 +15,7 @@ export function EmptyState({
 }) {
   const emoji = emojiForIcon(Icon);
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-(--area-tint) px-6 py-14 text-center">
       {emoji ? (
         <EmojiTile name={emoji} size={32} className="mb-4 size-14 rounded-2xl" />
       ) : (

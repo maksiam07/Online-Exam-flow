@@ -13,7 +13,14 @@ export function Brand({ href = "/", className }: { href?: string; className?: st
       )}
     >
       {/* Decorative: the link is named by the text next to it. */}
-      <Image src="/logo.png" alt="" width={45} height={40} loading="eager" className="shrink-0" />
+      <Image
+        src="/logo.png"
+        alt=""
+        width={45}
+        height={40}
+        loading="eager"
+        className="shrink-0 rounded-md bg-(--logo-backdrop) dark:p-0.5"
+      />
       <span className="font-display text-[1.375rem] leading-none font-extrabold tracking-[-0.03em]">
         {APP_NAME}
       </span>

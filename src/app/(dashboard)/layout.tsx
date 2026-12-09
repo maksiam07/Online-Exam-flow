@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ROLE_AREA } from "@/components/layout/area";
 import { Brand } from "@/components/layout/brand";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { COMMON_NAV_ITEMS, NAV_ITEMS } from "@/components/layout/nav-config";
@@ -19,7 +20,12 @@ import { ROLE_HOME, ROLE_LABEL } from "@/lib/rbac/permissions";
 async function DesktopNav() {
   const user = await getCurrentUser();
   if (!user) return null;
-  return <SidebarNav items={NAV_ITEMS[user.role]} secondary={COMMON_NAV_ITEMS} />;
+  // The role's area also colours shared pages (profile, notifications) through the frame.
+  return (
+    <div data-area={ROLE_AREA[user.role]} className="contents">
+      <SidebarNav items={NAV_ITEMS[user.role]} secondary={COMMON_NAV_ITEMS} />
+    </div>
+  );
 }
 
 async function MobileNavForUser() {
@@ -30,6 +36,7 @@ async function MobileNavForUser() {
       items={NAV_ITEMS[user.role]}
       secondary={COMMON_NAV_ITEMS}
       home={ROLE_HOME[user.role]}
+      area={ROLE_AREA[user.role]}
     />
   );
 }
@@ -58,8 +65,9 @@ function NavSkeleton() {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
+    // data-frame: the sidebar and header take the accent of the area shown inside (globals.css).
+    <div data-frame className="flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar [background-image:linear-gradient(180deg,var(--area-tint),transparent_16rem)] md:flex">
         <div className="flex h-16 items-center border-b px-5">
           <Brand href="/dashboard" />
         </div>
@@ -70,6 +78,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-10">
+          <span
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-[3px] [background-image:var(--area-gradient)]"
+          />
           <Suspense fallback={<Skeleton className="size-9 md:hidden" />}>
             <MobileNavForUser />
           </Suspense>
@@ -82,7 +94,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <UserMenuForUser />
           </Suspense>
         </header>
-        <main id="main" className="flex-1 px-4 py-8 md:px-10 md:py-10">
+        <main
+          id="main"
+          data-scope
+          className="flex-1 [background-image:var(--area-wash)] bg-no-repeat px-4 py-8 md:px-10 md:py-10"
+        >
           {children}
         </main>
       </div>

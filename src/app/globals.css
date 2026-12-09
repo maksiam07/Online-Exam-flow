@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows the visitor's system setting. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -51,27 +52,23 @@
 }
 
 :root {
-  /* Soft grey page, white cards, near-black text and buttons. */
+  color-scheme: light dark;
+  /* Soft grey page, white cards, near-black text. */
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.269 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.269 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.269 0 0);
-  --primary: oklch(0.269 0 0);
-  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.961 0 0);
   --secondary-foreground: oklch(0.269 0 0);
   --muted: oklch(0.961 0 0);
   /* #595959: small grey text keeps 4.5:1 on white, the page grey and tinted cards. */
   --muted-foreground: oklch(0.46 0 0);
-  --accent: oklch(0.961 0 0);
   --accent-foreground: oklch(0.269 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.9 0 0);
-  --ring: #ff5233;
-  --chart-1: #334eff;
   --chart-2: #ff5233;
   --chart-3: #00805e;
   --chart-4: #b45dff;
@@ -79,12 +76,7 @@
   --radius: 0.375rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.269 0 0);
-  --sidebar-primary: oklch(0.269 0 0);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.961 0 0);
-  --sidebar-accent-foreground: oklch(0.269 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: #ff5233;
 
   /* Accent colours, used only for large text and decoration. */
   --brand-orange: #ff5233;
@@ -99,40 +91,178 @@
   --tint-blue: #dbebff;
   --tint-mint: #c2ffef;
   --tint-peach: #ffd4cc;
+
+  /* Default accent (pages outside any area); see "Area accents" below. */
+  --area: #262626;
+  --area-2: #262626;
+  --area-foreground: #ffffff;
+  --logo-backdrop: transparent;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.72 0.15 264);
-  --primary-foreground: oklch(0.17 0.03 264);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.62 0.17 264);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.72 0.15 264);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --chart-2: #ff8a6e;
+    --chart-3: #3dd9a6;
+    --chart-4: #c99bff;
+    --chart-5: #f7b955;
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+
+    --brand-orange: #ff8a6e;
+    --brand-blue: #8ea0ff;
+    --brand-green: #3dd9a6;
+    --tint-pink: color-mix(in oklch, #f0abfc 22%, var(--card));
+    --tint-sky: color-mix(in oklch, #7dd3fc 22%, var(--card));
+    --tint-green: color-mix(in oklch, #86efac 22%, var(--card));
+    --tint-yellow: color-mix(in oklch, #fde68a 22%, var(--card));
+    --tint-purple: color-mix(in oklch, #d8b4fe 22%, var(--card));
+    --tint-blue: color-mix(in oklch, #93c5fd 22%, var(--card));
+    --tint-mint: color-mix(in oklch, #5eead4 22%, var(--card));
+    --tint-peach: color-mix(in oklch, #fdba74 22%, var(--card));
+
+    --area: #e5e5e5;
+    --area-2: #e5e5e5;
+    --area-foreground: #0a0a0a;
+    /* The logo's navy needs a light chip on dark backgrounds. */
+    --logo-backdrop: #ffffff;
+  }
+}
+
+/*
+ * Area accents. Every major area sets its own accent on a data-area attribute: the route-group
+ * and segment layouts for public/auth pages, admin, teacher, student, results/analytics
+ * ("insights") and the exam screen. The dashboard frame (sidebar and header) takes the colour of
+ * the area inside it through :has(); results/analytics only recolour the main column.
+ * Light accents are dark enough for white text and for text on the page (>= 4.5:1, also on the
+ * tints); dark-mode accents are light and carry near-black text.
+ */
+[data-area="public"],
+[data-frame]:has([data-area="public"]) {
+  --area: #1d4ed8;
+  --area-2: #7c3aed;
+}
+[data-area="admin"],
+[data-frame]:has([data-area="admin"]) {
+  --area: #6d28d9;
+  --area-2: #4f46e5;
+}
+[data-area="teacher"],
+[data-frame]:has([data-area="teacher"]) {
+  --area: #03704f;
+  --area-2: #0e7490;
+}
+[data-area="student"],
+[data-frame]:has([data-area="student"]) {
+  --area: #b3400f;
+  --area-2: #db2777;
+}
+[data-area="insights"],
+[data-scope]:has([data-area="insights"]) {
+  --area: #be185d;
+  --area-2: #7c3aed;
+}
+/* Calm and distraction-free: muted slate, no gradients. */
+[data-area="exam"] {
+  --area: #475569;
+  --area-2: #475569;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-area="public"],
+  [data-frame]:has([data-area="public"]) {
+    --area: #60a5fa;
+    --area-2: #a78bfa;
+  }
+  [data-area="admin"],
+  [data-frame]:has([data-area="admin"]) {
+    --area: #a78bfa;
+    --area-2: #818cf8;
+  }
+  [data-area="teacher"],
+  [data-frame]:has([data-area="teacher"]) {
+    --area: #34d399;
+    --area-2: #22d3ee;
+  }
+  [data-area="student"],
+  [data-frame]:has([data-area="student"]) {
+    --area: #fb923c;
+    --area-2: #f472b6;
+  }
+  [data-area="insights"],
+  [data-scope]:has([data-area="insights"]) {
+    --area: #f472b6;
+    --area-2: #c084fc;
+  }
+  [data-area="exam"] {
+    --area: #94a3b8;
+    --area-2: #94a3b8;
+  }
+}
+
+/* Tokens derived from the accent, recomputed wherever an area is set. */
+:root,
+[data-area],
+[data-frame],
+[data-scope] {
+  --primary: var(--area);
+  --primary-foreground: var(--area-foreground);
+  --primary-hover: color-mix(in oklch, var(--area), black 12%);
+  --ring: var(--area);
+  --chart-1: var(--area);
+  --area-tint: color-mix(in oklch, var(--area) 8%, var(--background));
+  --accent: var(--area-tint);
+  --sidebar-primary: var(--area);
+  --sidebar-primary-foreground: var(--area-foreground);
+  --sidebar-accent: var(--area-tint);
+  --sidebar-accent-foreground: var(--area);
+  --sidebar-ring: var(--area);
+  /* Decoration only (no text sits on the saturated part). */
+  --area-gradient: linear-gradient(90deg, var(--area), var(--area-2));
+  --area-wash: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--area) 9%, var(--background)) 0,
+    var(--background) 18rem
+  );
+  --area-hero:
+    radial-gradient(
+      ellipse 70% 60% at 15% 0%,
+      color-mix(in oklch, var(--area) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 55% at 90% 10%,
+      color-mix(in oklch, var(--area-2) 18%, transparent),
+      transparent 70%
+    );
+}
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-area],
+  [data-frame],
+  [data-scope] {
+    --primary-hover: color-mix(in oklch, var(--area), white 14%);
+    --area-tint: color-mix(in oklch, var(--area) 12%, var(--background));
+  }
+}
+/* The exam screen stays plain. */
+[data-area="exam"] {
+  --area-wash: none;
+  --area-hero: none;
 }
 
 @layer base {

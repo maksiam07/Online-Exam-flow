@@ -1,8 +1,9 @@
+import { Area } from "@/components/layout/area";
 import { Brand } from "@/components/layout/brand";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-muted/40">
+    <Area name="public" className="flex min-h-dvh flex-col [background-image:var(--area-hero)]">
       <header className="px-4 py-4 sm:px-6">
         <Brand />
       </header>
@@ -12,6 +13,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       >
         {children}
       </main>
-    </div>
+    </Area>
   );
 }

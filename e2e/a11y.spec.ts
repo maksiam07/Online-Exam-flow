@@ -55,6 +55,33 @@ test.describe("admin pages", () => {
   for (const path of ADMIN) test(path, async ({ page }) => check(page, path));
 });
 
+// Dark mode follows the system setting; every area keeps AA contrast there too.
+test.describe("dark mode", () => {
+  test.use({ colorScheme: "dark" });
+  for (const path of ["/", "/login"]) test(`public ${path}`, async ({ page }) => check(page, path));
+
+  test.describe("student", () => {
+    test.use({ storageState: AUTH_FILE.student });
+    for (const path of ["/student", "/student/results"]) {
+      test(path, async ({ page }) => check(page, path));
+    }
+  });
+
+  test.describe("teacher", () => {
+    test.use({ storageState: AUTH_FILE.teacher });
+    for (const path of ["/teacher", "/teacher/exams", "/teacher/questions/new"]) {
+      test(path, async ({ page }) => check(page, path));
+    }
+  });
+
+  test.describe("admin", () => {
+    test.use({ storageState: AUTH_FILE.admin });
+    for (const path of ["/admin", "/admin/reports", "/admin/settings"]) {
+      test(path, async ({ page }) => check(page, path));
+    }
+  });
+});
+
 test.describe("phone width", () => {
   test.use({ storageState: AUTH_FILE.student, viewport: { width: 375, height: 740 } });
 

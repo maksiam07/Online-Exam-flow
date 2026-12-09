@@ -17,6 +17,7 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 6     | Analytics, exports, email notifications, admin dashboard      | ✅ approved, merged |
 | 7     | Hardening: security review, performance, accessibility, tests | ✅ approved, merged |
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
+| 9     | Branding: logo, display font, area colours, dark mode         | ⏳ for approval     |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
@@ -218,3 +219,6 @@ the hundredth. Blank answers always score 0 and are never penalised.
 | 2026-11-25 | nodemailer 10.3.1 via `overrides` although next-auth's optional peer range is ^7 \|\| ^8                                               | Versions up to 10.1.3 have high-severity advisories; next-auth only uses it for its (unused) email provider. |
 | 2026-11-25 | UI restyle after the owner's reference (learny.framer.website): grey page, white 18px cards, dark buttons, Inter, Pattaya logo         | The default shadcn look felt generic; styling only, no behaviour changes.                                    |
 | 2026-11-25 | "Apple-style" emoji = Microsoft Fluent Emoji 3D (MIT), self-hosted as 96 px PNGs in `public/emoji`                                     | Apple's emoji artwork may not be used on other sites; native emoji differ on Windows/Android.                |
+| 2026-12-09 | Phase 9 branding: owner's logo (header, sidebar, emails, icons); Plus Jakarta Sans replaces Pattaya for the name and headings          | Owner request; Jakarta pairs with Inter, reads well at heading sizes, variable 200-800.                      |
+| 2026-12-09 | Accent colour per area via `data-area` (public, admin, teacher, student, insights, exam); frame coloured through `:has()`              | Pages feel distinct; colours live only in globals.css; all accents pass WCAG AA (checked by axe).            |
+| 2026-12-09 | Dark mode follows `prefers-color-scheme` (no toggle); dark accents are light with near-black text                                      | Owner request; no new dependency or theme script; axe checks dark pages too.                                 |
