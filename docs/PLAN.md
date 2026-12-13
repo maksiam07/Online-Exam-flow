@@ -19,7 +19,7 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
 | 9     | Branding: logo, display font, area colours, dark mode         | ✅ approved, merged |
 | 10    | Question pictures: upload, exam display, access control       | ✅ approved, merged |
-| 11    | Simple flow: classes, batches, exam questions, answer photos  | ⏳ for approval     |
+| 11    | Simple flow: classes, batches, exam questions, answer photos  | ✅ approved, merged |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
