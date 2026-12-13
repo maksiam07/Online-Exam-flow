@@ -101,4 +101,26 @@ describe("toReviewItem", () => {
     );
     expect(item).toMatchObject({ responseText: "My essay", awarded: null, outcome: "PENDING" });
   });
+
+  it("shows photos of a handwritten answer, which count as answered", () => {
+    const essay: QuestionSnapshot = { ...snapshot, type: "ESSAY", options: [] };
+    const item = toReviewItem(
+      essay,
+      {
+        ...answer,
+        optionOrder: [],
+        response: null,
+        gradingStatus: "PENDING_MANUAL",
+        awardedMarks: null,
+        photos: [{ id: "p1", width: 800, height: 1000 }],
+      },
+      "5",
+      { answerKey: false },
+    );
+    expect(item.outcome).toBe("PENDING");
+    expect(item.photos).toEqual([
+      { id: "p1", src: "/api/answer-photos/p1", width: 800, height: 1000 },
+    ]);
+    expect(toReviewItem(snapshot, answer, "2", { answerKey: false }).photos).toEqual([]);
+  });
 });

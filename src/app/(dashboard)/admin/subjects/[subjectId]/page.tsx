@@ -39,7 +39,7 @@ export default async function AdminSubjectPage({
             {subject.archived ? <Badge variant="outline">Archived</Badge> : null}
             <span>
               {subject._count.exams} exams · {subject._count.questionBanks} question banks ·{" "}
-              {subject._count.groups} classes
+              {subject._count.groups} batches
             </span>
           </span>
         }
@@ -52,8 +52,7 @@ export default async function AdminSubjectPage({
               <h2>Teachers</h2>
             </CardTitle>
             <CardDescription>
-              Assigned teachers can build question banks, classes and exams in this subject and
-              reuse its shared banks.
+              Assigned teachers can create exams for this class and reuse its shared banks.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -5,14 +5,14 @@ import { GroupForm } from "@/features/groups/components/group-form";
 import { listAllSubjectsForForms } from "@/features/admin/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "New class" };
+export const metadata: Metadata = { title: "New batch" };
 
 export default async function AdminNewGroupPage() {
   await requireRole("ADMIN");
   const subjects = await listAllSubjectsForForms();
   return (
     <>
-      <PageHeader title="New class" description="You can add students right after creating it." />
+      <PageHeader title="New batch" description="You can add students right after creating it." />
       <Card className="max-w-2xl">
         <CardContent>
           <GroupForm

@@ -29,17 +29,30 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.input<typeof loginSchema>;
 
+/** Who may sign up on their own. Admins are never self-registered. */
+export const SIGNUP_ROLES = ["STUDENT", "TEACHER"] as const;
+export type SignupRole = (typeof SIGNUP_ROLES)[number];
+
 export const registerSchema = z
   .object({
     name: nameSchema,
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
+    role: z.enum(SIGNUP_ROLES, { error: "Choose student or teacher" }).default("STUDENT"),
+    /** The student's batch (a group id). Teachers have none; "" means not chosen. */
+    groupId: z
+      .string()
+      .trim()
+      .max(64)
+      .optional()
+      .transform((v) => (v ? v : undefined)),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
     message: "Passwords do not match",
-  });
+  })
+  .transform((v) => (v.role === "TEACHER" ? { ...v, groupId: undefined } : v));
 export type RegisterInput = z.input<typeof registerSchema>;
 
 export const emailOnlySchema = z.object({ email: emailSchema });

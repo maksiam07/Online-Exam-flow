@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ExternalLinkIcon,
+  ImageIcon,
+  PencilIcon,
+  Trash2Icon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -8,7 +15,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DIFFICULTY_LABEL, QUESTION_TYPE_LABEL } from "@/lib/questions/constants";
+import { QUESTION_TYPE_LABEL } from "@/lib/questions/constants";
 import type { ActionResult } from "@/lib/server/action-result";
 import {
   moveExamQuestionAction,
@@ -19,7 +26,15 @@ import type { ExamBuilderData } from "../queries";
 
 type Row = ExamBuilderData["fixed"][number];
 
-export function FixedQuestionsPanel({ rows, editable }: { rows: Row[]; editable: boolean }) {
+export function FixedQuestionsPanel({
+  examId,
+  rows,
+  editable,
+}: {
+  examId: string;
+  rows: Row[];
+  editable: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -34,7 +49,7 @@ export function FixedQuestionsPanel({ rows, editable }: { rows: Row[]; editable:
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-        No fixed questions yet. Every student gets the questions you add here.
+        No questions yet. Click “Add question” to write the first one.
       </p>
     );
   }
@@ -50,16 +65,30 @@ export function FixedQuestionsPanel({ rows, editable }: { rows: Row[]; editable:
             <p className="line-clamp-2 text-sm">{row.question.stem}</p>
             <div className="mt-1 flex flex-wrap gap-1">
               <Badge variant="secondary">{QUESTION_TYPE_LABEL[row.question.type]}</Badge>
-              <Badge variant="outline">{DIFFICULTY_LABEL[row.question.difficulty]}</Badge>
+              {row.question.hasImage ? (
+                <Badge variant="outline">
+                  <ImageIcon aria-hidden /> Picture
+                </Badge>
+              ) : null}
               {row.question.archived ? <Badge variant="destructive">Archived in bank</Badge> : null}
-              <Link
-                href={`/teacher/questions/${row.question.id}`}
-                target="_blank"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
-              >
-                View <ExternalLinkIcon className="size-3" aria-hidden />
-                <span className="sr-only">(opens in a new tab)</span>
-              </Link>
+              {editable && row.question.canEdit ? (
+                <Link
+                  href={`/teacher/exams/${examId}/questions/${row.question.id}/edit`}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                >
+                  <PencilIcon className="size-3" aria-hidden /> Edit
+                  <span className="sr-only"> question {index + 1}</span>
+                </Link>
+              ) : (
+                <Link
+                  href={`/teacher/questions/${row.question.id}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                >
+                  View <ExternalLinkIcon className="size-3" aria-hidden />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </Link>
+              )}
             </div>
           </div>
           <MarksInput

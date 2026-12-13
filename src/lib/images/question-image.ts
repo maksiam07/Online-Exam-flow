@@ -16,6 +16,15 @@ export const QUESTION_IMAGE_LIMITS = {
   maxStoredBytes: 2 * 1024 * 1024,
 } as const;
 
+/**
+ * Students' photos of handwritten answers: same rules, but a little larger so handwriting on a
+ * full page stays readable.
+ */
+export const ANSWER_PHOTO_LIMITS = {
+  ...QUESTION_IMAGE_LIMITS,
+  maxDimension: 2000,
+} as const;
+
 /** Formats sharp decodes that a teacher would upload. SVG is refused (it is a document, not a picture). */
 const ACCEPTED_FORMATS = new Set(["jpeg", "png", "webp", "gif", "avif", "tiff"]);
 
@@ -31,7 +40,18 @@ export type ProcessImageResult =
 
 const UNREADABLE = "This file is not a picture that can be read. Use a JPG, PNG or WebP image.";
 
-export async function processQuestionImage(input: Uint8Array): Promise<ProcessImageResult> {
+export function processQuestionImage(input: Uint8Array): Promise<ProcessImageResult> {
+  return processUploadedImage(input, QUESTION_IMAGE_LIMITS.maxDimension);
+}
+
+export function processAnswerPhoto(input: Uint8Array): Promise<ProcessImageResult> {
+  return processUploadedImage(input, ANSWER_PHOTO_LIMITS.maxDimension);
+}
+
+async function processUploadedImage(
+  input: Uint8Array,
+  maxDimension: number,
+): Promise<ProcessImageResult> {
   if (input.byteLength === 0) return { ok: false, error: "The file is empty." };
   if (input.byteLength > QUESTION_IMAGE_LIMITS.maxUploadBytes) {
     return { ok: false, error: "The picture is larger than 4 MB." };
@@ -57,8 +77,8 @@ export async function processQuestionImage(input: Uint8Array): Promise<ProcessIm
     const { data, info } = await sharp(input, options)
       .rotate() // upright according to EXIF orientation; metadata itself is not copied
       .resize({
-        width: QUESTION_IMAGE_LIMITS.maxDimension,
-        height: QUESTION_IMAGE_LIMITS.maxDimension,
+        width: maxDimension,
+        height: maxDimension,
         fit: "inside",
         withoutEnlargement: true,
       })

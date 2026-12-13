@@ -99,6 +99,15 @@ the ERD source is `docs/erd.mmd`.
   (`src/lib/questions/image-access.ts`): students only for questions in their own attempts.
   Publishing freezes the picture into the snapshot and `ExamQuestion.imageId`; the daily job
   deletes unused pictures after a day. A picture always needs `imageAlt` (CHECK + Zod).
+- Simple flow (Phase 11): menus (`nav-config.ts`) show only classes, exams, grading and results;
+  hidden pages still exist by URL. UI words: "class" = `Subject`, "batch" = `Group`. Teachers sign
+  up themselves but see no batch or student until an admin gives them a class
+  (`src/features/classes/queries.ts`); students pick a batch at sign-up. Exam questions are
+  written inside the exam (`saveExamQuestionAction`, private "Exam questions" bank).
+- Answer photos: `AnswerPhoto` rows (bytes in Postgres) for ESSAY answers only, max 6. Upload:
+  `POST /api/attempts/[attemptId]/answers/[answerId]/photos`; logic with the attempt row lock in
+  `src/features/attempts/answer-photos.ts`; served by `GET /api/answer-photos/[photoId]` after
+  `canViewAnswerPhoto`. Photos count as an answer (`gradeResponse` extras `photoCount`).
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.

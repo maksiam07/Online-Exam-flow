@@ -1,6 +1,7 @@
 "use server";
 
 import { Prisma } from "@/generated/prisma/client";
+import { teachesAnyClass } from "@/features/classes/queries";
 import { notifyExamAssigned } from "@/features/notifications/notification-service";
 import { notifyAfterResponse } from "@/features/notifications/queue";
 import { parseEmailList } from "@/lib/groups/emails";
@@ -12,14 +13,21 @@ import { db } from "@/lib/server/db";
 import { getRequestContext } from "@/lib/server/request-context";
 import { groupInputSchema, type GroupInput } from "@/lib/validation/group";
 
-const NOT_FOUND = "This class no longer exists or you do not manage it.";
+const NOT_FOUND = "This batch no longer exists or you do not manage it.";
+const NO_CLASS_YET = "An administrator has not given you a class yet.";
 
-/** Teachers manage the classes they created; admins manage every class. */
+/**
+ * Teachers manage the batches they created; admins manage every batch. A teacher with no class
+ * yet (self-registered, waiting for an admin) cannot manage batches or look up students.
+ */
 async function authorizeTeacher(): Promise<
   { ok: true; user: CurrentUser } | { ok: false; result: ActionResult<never> }
 > {
   const authz = await authorizeRequest({ permission: "group:manage" });
   if (!authz.ok) return { ok: false, result: failure(authz.error) };
+  if (authz.user.role === "TEACHER" && !(await teachesAnyClass(authz.user.id))) {
+    return { ok: false, result: failure(NO_CLASS_YET) };
+  }
   return { ok: true, user: authz.user };
 }
 
@@ -66,7 +74,7 @@ async function checkSubject(user: CurrentUser, subjectId: string | undefined) {
 function duplicateCode(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
     ? failure("Please correct the highlighted fields.", {
-        code: ["Another class already uses this code"],
+        code: ["Another batch already uses this code"],
       })
     : null;
 }
@@ -90,7 +98,7 @@ export async function createGroupAction(input: GroupInput): Promise<ActionResult
       select: { id: true },
     });
     await log(auth.user, "group.create", group.id, { code: parsed.data.code });
-    return success({ id: group.id }, "Class created. Now add students.");
+    return success({ id: group.id }, "Batch created. Now add students.");
   } catch (error) {
     const dup = duplicateCode(error);
     if (dup) return dup;
@@ -126,7 +134,7 @@ export async function updateGroupAction(groupId: string, input: GroupInput): Pro
     throw error;
   }
   await log(auth.user, "group.update", groupId);
-  return success(null, "Class saved.");
+  return success(null, "Batch saved.");
 }
 
 export async function deleteGroupAction(groupId: string): Promise<ActionResult> {
@@ -138,11 +146,11 @@ export async function deleteGroupAction(groupId: string): Promise<ActionResult> 
   });
   if (!group) return failure(NOT_FOUND);
   if (group._count.assignments > 0) {
-    return failure("This class is assigned to exams. Remove those assignments before deleting it.");
+    return failure("This batch is invited to exams. Remove those invitations before deleting it.");
   }
   await db.group.delete({ where: { id: groupId } });
   await log(auth.user, "group.delete", groupId, { code: group.code });
-  return success(null, "Class deleted.");
+  return success(null, "Batch deleted.");
 }
 
 export async function addGroupMembersAction(
@@ -189,7 +197,7 @@ export async function addGroupMembersAction(
     });
   }
   const parts = [`Added ${count} student${count === 1 ? "" : "s"}.`];
-  if (students.length > count) parts.push(`${students.length - count} already in the class.`);
+  if (students.length > count) parts.push(`${students.length - count} already in the batch.`);
   if (notFound.length) parts.push(`No student account for: ${notFound.join(", ")}.`);
   if (invalid.length) parts.push(`Not valid email addresses (skipped): ${invalid.join(", ")}.`);
   return success({ added: count, notFound, invalid }, parts.join(" "));
@@ -208,5 +216,5 @@ export async function removeGroupMemberAction(
   if (!group) return failure(NOT_FOUND);
   await db.groupMember.deleteMany({ where: { groupId, studentId } });
   await log(auth.user, "group.members_remove", groupId, { studentId });
-  return success(null, "Student removed from the class.");
+  return success(null, "Student removed from the batch.");
 }

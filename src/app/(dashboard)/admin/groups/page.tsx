@@ -15,7 +15,7 @@ import {
 import { listAllGroups } from "@/features/groups/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Classes" };
+export const metadata: Metadata = { title: "Batches" };
 
 export default async function AdminGroupsPage() {
   await requireRole("ADMIN");
@@ -24,8 +24,8 @@ export default async function AdminGroupsPage() {
   return (
     <>
       <PageHeader
-        title="Classes"
-        description="Every class on the platform. Teachers manage their own; you can manage all."
+        title="Batches"
+        description="Groups of students, e.g. CSE 52. Students pick their batch when they sign up; teachers invite a whole batch to an exam."
         actions={
           <Button asChild>
             <Link href="/admin/groups/new">
@@ -37,14 +37,14 @@ export default async function AdminGroupsPage() {
       {groups.length === 0 ? (
         <EmptyState
           icon={UsersRoundIcon}
-          title="No classes yet"
-          description="Create a class, add students, and teachers of its subject can assign exams to it."
+          title="No batches yet"
+          description="Create a batch (e.g. CSE 52). Students choose it when they sign up, and teachers can invite the whole batch to an exam."
         />
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Class</TableHead>
+              <TableHead>Batch</TableHead>
               <TableHead className="hidden sm:table-cell">Subject</TableHead>
               <TableHead className="hidden md:table-cell">Created by</TableHead>
               <TableHead className="text-right">Students</TableHead>

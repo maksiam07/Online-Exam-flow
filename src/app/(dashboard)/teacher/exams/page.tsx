@@ -41,7 +41,7 @@ export default async function ExamsPage({ searchParams }: PageProps<"/teacher/ex
     <>
       <PageHeader
         title="Exams"
-        description="Build exams from your question banks, schedule them and assign them to classes."
+        description="Create an exam for one of your classes, write its questions, then invite a batch or students."
         actions={
           <Button asChild>
             <Link href="/teacher/exams/new">

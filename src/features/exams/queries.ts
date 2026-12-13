@@ -124,6 +124,8 @@ export async function getExamBuilder(user: CurrentUser, examId: string, now: Dat
             difficulty: true,
             defaultMarks: true,
             archived: true,
+            imageId: true,
+            bank: { select: { ownerId: true } },
           },
         },
       },
@@ -176,7 +178,17 @@ export async function getExamBuilder(user: CurrentUser, examId: string, now: Dat
       id: f.id,
       position: f.position,
       marks: decimalString(f.marks),
-      question: { ...f.question, defaultMarks: decimalString(f.question.defaultMarks) },
+      question: {
+        id: f.question.id,
+        stem: f.question.stem,
+        type: f.question.type,
+        difficulty: f.question.difficulty,
+        archived: f.question.archived,
+        hasImage: f.question.imageId !== null,
+        defaultMarks: decimalString(f.question.defaultMarks),
+        /** Only the author can change a question (questions reused from a shared bank cannot). */
+        canEdit: f.question.bank.ownerId === user.id,
+      },
     })),
     rules: rules.map((r) => ({
       ...r,
@@ -283,12 +295,17 @@ export async function searchExamCandidates(
 
 export type CandidatePage = NonNullable<Awaited<ReturnType<typeof searchExamCandidates>>>;
 
-/** Groups a teacher may assign: their own, plus any group attached to a subject they teach. */
-export function assignableGroupsWhere(user: CurrentUser): Prisma.GroupWhereInput {
-  return {
-    OR: [{ createdById: user.id }, { subject: { teachers: { some: { teacherId: user.id } } } }],
-  };
+/**
+ * Batches (groups) a teacher may invite: every batch. Batches are shared across classes (a
+ * batch such as "CSE 52" takes many subjects), and inviting one only gives its students an exam.
+ * Teachers without a class never get here: exams need a class.
+ */
+export function assignableGroupsWhere(): Prisma.GroupWhereInput {
+  return {};
 }
+
+/** Upper bound on the student picker of the invite page; more can still be invited by email. */
+const PICKER_LIMIT = 1000;
 
 export async function getExamAssignments(user: CurrentUser, examId: string, now: Date) {
   const exam = await db.exam.findFirst({
@@ -304,7 +321,7 @@ export async function getExamAssignments(user: CurrentUser, examId: string, now:
     },
   });
   if (!exam) return null;
-  const [assignments, groups, assignedStudents] = await Promise.all([
+  const [assignments, groups, assignedStudents, members] = await Promise.all([
     db.examAssignment.findMany({
       where: { examId },
       orderBy: { assignedAt: "asc" },
@@ -318,19 +335,41 @@ export async function getExamAssignments(user: CurrentUser, examId: string, now:
       },
     }),
     db.group.findMany({
-      where: assignableGroupsWhere(user),
+      where: assignableGroupsWhere(),
       orderBy: { name: "asc" },
       select: { id: true, name: true, code: true, _count: { select: { members: true } } },
     }),
     countAssignedStudents(examId),
+    db.groupMember.findMany({
+      where: { group: assignableGroupsWhere(), student: { status: "ACTIVE" } },
+      orderBy: [{ student: { name: "asc" } }, { group: { code: "asc" } }],
+      take: PICKER_LIMIT,
+      select: {
+        student: { select: { id: true, name: true, email: true } },
+        group: { select: { code: true } },
+      },
+    }),
   ]);
   const assignedGroupIds = new Set(assignments.map((a) => a.group?.id).filter(Boolean));
+  const directlyAssigned = new Set(assignments.map((a) => a.student?.id).filter(Boolean));
+  // One row per student with every batch they are in, for the "pick students" list.
+  const students = new Map<
+    string,
+    { id: string; name: string; email: string; batches: string[] }
+  >();
+  for (const { student, group } of members) {
+    if (directlyAssigned.has(student.id)) continue;
+    const row = students.get(student.id) ?? { ...student, batches: [] };
+    row.batches.push(group.code);
+    students.set(student.id, row);
+  }
   return {
     exam,
     phase: examPhase(exam, now),
     permissions: examPermissions(exam, exam._count.attempts, now),
     assignments,
     availableGroups: groups.filter((g) => !assignedGroupIds.has(g.id)),
+    pickableStudents: [...students.values()],
     assignedStudents,
   };
 }
@@ -361,4 +400,37 @@ export async function listStudentExams(studentId: string, now: Date) {
     attemptsUsed: attempts.length,
     activeAttemptId: attempts.find((a) => a.status === "IN_PROGRESS")?.id ?? null,
   }));
+}
+
+/**
+ * The exam around the "write a question inside the exam" pages. With a question id, the
+ * question must be one of the exam's fixed questions (and is loaded separately as a draft).
+ */
+export async function getExamQuestionContext(
+  user: CurrentUser,
+  examId: string,
+  questionId: string | null,
+  now: Date,
+) {
+  const exam = await db.exam.findFirst({
+    where: ownedExamWhere(user, examId),
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      subject: { select: { code: true, name: true } },
+      _count: { select: { attempts: true } },
+    },
+  });
+  if (!exam) return null;
+  if (questionId) {
+    const row = await db.examQuestion.findFirst({
+      where: { examId, questionId, ruleId: null },
+      select: { id: true },
+    });
+    if (!row) return null;
+  }
+  return { exam, permissions: examPermissions(exam, exam._count.attempts, now) };
 }

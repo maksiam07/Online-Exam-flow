@@ -12,7 +12,8 @@ import { normalizeAnswerText } from "./text";
  *  - a wrong, non-blank answer costs `negativeMarkPercent` of the question's marks;
  *  - multiple choice in PARTIAL mode scores max(0, c/C − w/W) × marks, and a result of 0
  *    counts as wrong (so the penalty applies);
- *  - essays wait for a teacher; the result stays provisional until they are graded;
+ *  - essays (written answers) wait for a teacher; the result stays provisional until they are
+ *    graded. Photos of handwritten pages count as an answer even when nothing was typed;
  *  - the attempt total is floored at 0.
  */
 
@@ -51,6 +52,14 @@ export function penaltyCents(marksCents: number, percentHundredths: number): num
   return divRoundHalfUp(marksCents * percentHundredths, 10_000);
 }
 
+/** Evidence of an answer besides the response: photos of handwritten pages (written answers). */
+export type AnswerExtras = { photoCount?: number };
+
+/** Answered = a non-blank response, or (for written answers) at least one photo. */
+export function isAnswered(response: GradableResponse, extras: AnswerExtras = {}): boolean {
+  return isAnsweredResponse(response) || (extras.photoCount ?? 0) > 0;
+}
+
 export function isAnsweredResponse(response: GradableResponse): boolean {
   if (!response) return false;
   switch (response.kind) {
@@ -68,9 +77,14 @@ export function gradeResponse(
   question: GradableQuestion,
   response: GradableResponse,
   marks: { marksCents: number; penaltyCents: number },
+  extras: AnswerExtras = {},
 ): AutoGrade {
+  if (question.type === "ESSAY") {
+    return isAnswered(response, extras)
+      ? { status: "PENDING_MANUAL", awardedCents: null }
+      : { status: "AUTO", awardedCents: 0 };
+  }
   if (!response || !isAnsweredResponse(response)) return { status: "AUTO", awardedCents: 0 };
-  if (question.type === "ESSAY") return { status: "PENDING_MANUAL", awardedCents: null };
 
   const full: AutoGrade = { status: "AUTO", awardedCents: marks.marksCents };
   // `0 - x` rather than `-x`: with negative marking off this must be 0, not -0.

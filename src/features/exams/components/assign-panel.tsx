@@ -7,9 +7,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   assignGroupsAction,
+  assignStudentsAction,
   assignStudentsByEmailAction,
   removeAssignmentAction,
 } from "../actions";
@@ -21,6 +23,8 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
+  const [studentFilter, setStudentFilter] = useState("");
   const [emails, setEmails] = useState("");
   const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
   const canAssign = data.permissions.canAssign;
@@ -36,17 +40,18 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2>Assigned to</h2>
+            <h2>Invited</h2>
           </CardTitle>
           <CardDescription>
             {data.assignedStudents} student{data.assignedStudents === 1 ? "" : "s"} in total (each
-            counted once, even if in several classes).
+            counted once, even if in several batches). They get a notification and an email once the
+            exam is published.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {data.assignments.length === 0 ? (
             <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-              Not assigned yet. Pick classes or add individual students.
+              Nobody invited yet. Pick a batch or individual students.
             </p>
           ) : (
             <ul className="divide-y rounded-lg border" aria-busy={pending}>
@@ -62,7 +67,7 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
                       <>
                         <p className="font-medium">{a.group.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          Class {a.group.code} · {a.group._count.members} students
+                          Batch {a.group.code} · {a.group._count.members} students
                         </p>
                       </>
                     ) : a.student ? (
@@ -106,17 +111,19 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <h2>Add classes</h2>
+                  <h2>Invite a batch</h2>
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {data.availableGroups.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    All your classes are already assigned.
+                    {data.assignments.some((a) => a.group)
+                      ? "Every batch is already invited."
+                      : "No batches yet. An administrator creates them."}
                   </p>
                 ) : (
                   <fieldset className="flex flex-col gap-2">
-                    <legend className="sr-only">Classes</legend>
+                    <legend className="sr-only">Batches</legend>
                     {data.availableGroups.map((g) => (
                       <label key={g.id} className="flex items-center gap-2 text-sm">
                         <input
@@ -153,15 +160,37 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
                   }
                 >
                   {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-                  Assign selected classes
+                  Invite selected batches
                 </Button>
               </CardContent>
             </Card>
 
+            <StudentPicker
+              students={data.pickableStudents}
+              selected={selectedStudents}
+              filter={studentFilter}
+              onFilter={setStudentFilter}
+              onToggle={(id) =>
+                setSelectedStudents((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+                )
+              }
+              pending={pending}
+              onInvite={() =>
+                refreshAfter(async () => {
+                  const r = await assignStudentsAction(examId, selectedStudents);
+                  if (r.ok) {
+                    toast.success(r.message ?? "Invited.");
+                    setSelectedStudents([]);
+                  } else toast.error(r.error);
+                })
+              }
+            />
+
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <h2>Add individual students</h2>
+                  <h2>Invite by email</h2>
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -174,9 +203,7 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
                     placeholder={"one per line, or separated by commas"}
                     onChange={(e) => setEmails(e.target.value)}
                   />
-                  <FieldDescription>
-                    For example, a student retaking the exam outside their class.
-                  </FieldDescription>
+                  <FieldDescription>For a student who is in no batch yet.</FieldDescription>
                 </Field>
                 {emailFeedback ? (
                   <p role="status" className="text-sm text-muted-foreground">
@@ -212,5 +239,94 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Students of the batches the teacher can see, ticked one by one. */
+function StudentPicker({
+  students,
+  selected,
+  filter,
+  onFilter,
+  onToggle,
+  onInvite,
+  pending,
+}: {
+  students: Data["pickableStudents"];
+  selected: string[];
+  filter: string;
+  onFilter: (value: string) => void;
+  onToggle: (id: string) => void;
+  onInvite: () => void;
+  pending: boolean;
+}) {
+  const needle = filter.trim().toLowerCase();
+  const shown = needle
+    ? students.filter((s) =>
+        [s.name, s.email, ...s.batches].some((v) => v.toLowerCase().includes(needle)),
+      )
+    : students;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Pick students</h2>
+        </CardTitle>
+        <CardDescription>Tick the students who should take this exam.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {students.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No students to pick: batches are empty or everyone is already invited.
+          </p>
+        ) : (
+          <>
+            <Input
+              type="search"
+              aria-label="Search students by name, email or batch"
+              placeholder="Search name, email or batch"
+              value={filter}
+              onChange={(e) => onFilter(e.target.value)}
+            />
+            <fieldset className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border p-2">
+              <legend className="sr-only">Students</legend>
+              {shown.length === 0 ? (
+                <p className="px-1 py-2 text-sm text-muted-foreground">No student matches.</p>
+              ) : (
+                shown.map((s) => (
+                  <label
+                    key={s.id}
+                    className="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-muted/60"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={selected.includes(s.id)}
+                      onChange={() => onToggle(s.id)}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{s.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {s.email}
+                      </span>
+                    </span>
+                    <span className="text-xs text-muted-foreground">{s.batches.join(", ")}</span>
+                  </label>
+                ))
+              )}
+            </fieldset>
+          </>
+        )}
+        <Button
+          className="self-start"
+          disabled={pending || selected.length === 0}
+          onClick={onInvite}
+        >
+          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+          Invite {selected.length > 0 ? selected.length : ""} selected student
+          {selected.length === 1 ? "" : "s"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

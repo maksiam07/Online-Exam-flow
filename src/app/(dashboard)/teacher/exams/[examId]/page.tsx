@@ -58,7 +58,7 @@ export default async function ExamOverviewPage({ params }: PageProps<"/teacher/e
             ) : null}
             <Button asChild variant="outline">
               <Link href={`/teacher/exams/${exam.id}/assign`}>
-                <UsersRoundIcon aria-hidden /> Assign
+                <UsersRoundIcon aria-hidden /> Invite students
               </Link>
             </Button>
             <Button asChild>

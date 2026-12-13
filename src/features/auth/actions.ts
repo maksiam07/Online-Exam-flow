@@ -11,6 +11,8 @@ import { getEnv } from "@/lib/env";
 import { safeCallbackPath } from "@/lib/rbac/access";
 import { authorizeRequest, getCurrentUser } from "@/lib/rbac/guards";
 import { ROLE_HOME, requiredRoleForPath, type RoleName } from "@/lib/rbac/permissions";
+import { notifyTeacherSignedUp } from "@/features/notifications/notification-service";
+import { notifyAfterResponse } from "@/features/notifications/queue";
 import {
   failure,
   parseInput,
@@ -83,7 +85,19 @@ export async function registerAction(input: RegisterInput): Promise<ActionResult
 
   const parsed = parseInput(registerSchema, input);
   if (!parsed.ok) return parsed.result;
-  const { name, email, password } = parsed.data;
+  const { name, email, password, role, groupId } = parsed.data;
+
+  // Students pick their batch from the list (when there is one).
+  if (role === "STUDENT") {
+    const batch = groupId
+      ? await db.group.findUnique({ where: { id: groupId }, select: { id: true } })
+      : null;
+    if (!batch && (groupId || (await db.group.count()) > 0)) {
+      return failure("Please correct the highlighted fields.", {
+        groupId: ["Choose your batch"],
+      });
+    }
+  }
 
   // Hash before the existence check so both branches take the same time.
   const passwordHash = await hashPassword(password);
@@ -113,11 +127,18 @@ export async function registerAction(input: RegisterInput): Promise<ActionResult
     return success(null, REGISTER_MESSAGE);
   }
 
-  const studentRole = await db.role.findUniqueOrThrow({ where: { name: "STUDENT" } });
+  const roleRow = await db.role.findUniqueOrThrow({ where: { name: role } });
   let userId: string;
   try {
     const user = await db.user.create({
-      data: { name, email, passwordHash, roleId: studentRole.id },
+      data: {
+        name,
+        email,
+        passwordHash,
+        roleId: roleRow.id,
+        // A new teacher has no classes yet: an admin ticks them (and is told after verification).
+        ...(groupId ? { groupMemberships: { create: { groupId } } } : {}),
+      },
       select: { id: true },
     });
     userId = user.id;
@@ -136,6 +157,7 @@ export async function registerAction(input: RegisterInput): Promise<ActionResult
     action: "auth.register",
     entityType: "User",
     entityId: userId,
+    metadata: { role },
     ip,
     userAgent,
   });
@@ -222,6 +244,8 @@ export async function verifyEmailAction(rawToken: string): Promise<ActionResult>
     ip,
     userAgent,
   });
+  // A self-registered teacher waits for classes: tell the admins (no-op for anyone else).
+  notifyAfterResponse("teacher signed up", () => notifyTeacherSignedUp(db, result.userId));
   return success(null, "Your email is confirmed. You can sign in now.");
 }
 

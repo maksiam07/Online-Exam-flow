@@ -70,7 +70,7 @@ export function GroupForm({
         <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
           <TextField
             id="name"
-            label="Class name"
+            label="Batch name"
             placeholder="e.g. CSE 3rd Year — Section B"
             registration={form.register("name")}
             error={errors.name?.message}
@@ -84,9 +84,9 @@ export function GroupForm({
           />
         </div>
         <Field>
-          <FieldLabel htmlFor="subjectId">Subject (optional)</FieldLabel>
+          <FieldLabel htmlFor="subjectId">Class (optional)</FieldLabel>
           <NativeSelect id="subjectId" className="w-full" {...form.register("subjectId")}>
-            <NativeSelectOption value="">No specific subject</NativeSelectOption>
+            <NativeSelectOption value="">No specific class</NativeSelectOption>
             {subjects.map((s) => (
               <NativeSelectOption key={s.id} value={s.id}>
                 {s.code} — {s.name}
@@ -94,7 +94,7 @@ export function GroupForm({
             ))}
           </NativeSelect>
           <FieldDescription>
-            Colleagues teaching this subject can also assign exams to the class.
+            Teachers of this class can also invite the batch to exams.
           </FieldDescription>
         </Field>
         <TextField
@@ -106,7 +106,7 @@ export function GroupForm({
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <SubmitButton pending={pending} pendingLabel="Saving…">
-          {groupId ? "Save class" : "Create class"}
+          {groupId ? "Save batch" : "Create batch"}
         </SubmitButton>
         {groupId ? (
           <Button
@@ -123,9 +123,9 @@ export function GroupForm({
         <ConfirmDialog
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
-          title="Delete this class?"
-          description="Students keep their accounts; only the class and its member list are removed. Classes assigned to exams cannot be deleted."
-          confirmLabel="Delete class"
+          title="Delete this batch?"
+          description="Students keep their accounts; only the batch and its member list are removed. Batches invited to exams cannot be deleted."
+          confirmLabel="Delete batch"
           destructive
           onConfirm={async () => {
             const result = await deleteGroupAction(groupId);

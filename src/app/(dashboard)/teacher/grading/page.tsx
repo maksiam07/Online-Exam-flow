@@ -2,6 +2,7 @@ import { ClipboardCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AnswerPhotos } from "@/components/answer-photos";
 import { EmptyState } from "@/components/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
@@ -71,7 +72,7 @@ export default async function GradingPage({ searchParams }: PageProps<"/teacher/
         <EmptyState
           icon={ClipboardCheckIcon}
           title="Nothing to grade"
-          description="Essay answers appear here when students submit. Automatically graded questions never need you, but you can adjust any mark from an exam's results."
+          description="Written answers (typed or photos of handwriting) appear here when students submit. Automatically graded questions never need you, but you can adjust any mark from an exam's results."
           action={
             <Link href="/teacher/exams" className="text-sm underline underline-offset-4">
               Go to exams
@@ -129,7 +130,10 @@ export default async function GradingPage({ searchParams }: PageProps<"/teacher/
                       <p className="mb-1 text-xs font-medium text-muted-foreground">
                         Student&apos;s answer
                       </p>
-                      <p className="break-words whitespace-pre-wrap">{item.responseText}</p>
+                      {item.responseText ? (
+                        <p className="break-words whitespace-pre-wrap">{item.responseText}</p>
+                      ) : null}
+                      <AnswerPhotos photos={item.photos} owner="the student's" />
                     </div>
                     <GradeAnswerForm
                       answerId={item.answerId}

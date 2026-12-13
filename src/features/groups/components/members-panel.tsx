@@ -73,7 +73,7 @@ export function MembersPanel({ group }: { group: ManagedGroup }) {
 
       {group.members.length === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          No students in this class yet.
+          No students in this batch yet.
         </p>
       ) : (
         <div className="rounded-lg border">
@@ -109,7 +109,7 @@ export function MembersPanel({ group }: { group: ManagedGroup }) {
                       variant="ghost"
                       size="icon"
                       disabled={pending}
-                      aria-label={`Remove ${student.name} from the class`}
+                      aria-label={`Remove ${student.name} from the batch`}
                       onClick={() =>
                         startTransition(async () => {
                           const r = await removeGroupMemberAction(group.id, student.id);

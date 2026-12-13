@@ -50,6 +50,23 @@ describe("registerSchema", () => {
   it("rejects a one-letter name", () => {
     expect(registerSchema.safeParse({ ...base, name: "A" }).success).toBe(false);
   });
+  it("signs up a student by default, with an optional batch", () => {
+    const student = registerSchema.parse(base);
+    expect(student.role).toBe("STUDENT");
+    expect(student.groupId).toBeUndefined();
+    expect(registerSchema.parse({ ...base, groupId: " g1 " }).groupId).toBe("g1");
+    expect(registerSchema.parse({ ...base, groupId: "" }).groupId).toBeUndefined();
+  });
+  it("lets teachers sign up, never with a batch", () => {
+    const teacher = registerSchema.parse({ ...base, role: "TEACHER", groupId: "g1" });
+    expect(teacher.role).toBe("TEACHER");
+    expect(teacher.groupId).toBeUndefined();
+  });
+  it("never lets anyone sign up as an admin", () => {
+    const result = registerSchema.safeParse({ ...base, role: "ADMIN" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["role"]);
+  });
 });
 
 describe("loginSchema", () => {

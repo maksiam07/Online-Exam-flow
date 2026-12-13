@@ -26,6 +26,7 @@ import {
 } from "@/lib/validation/exam";
 import { marksSchema } from "@/lib/validation/question";
 import { notifyExamAssigned } from "@/features/notifications/notification-service";
+import { createQuestionAction, updateQuestionAction } from "@/features/questions/actions";
 import { notifyAfterResponse } from "@/features/notifications/queue";
 import { publishExam, unpublishExam } from "./publish-service";
 import {
@@ -241,6 +242,88 @@ export async function addExamQuestionsAction(
     { added: toAdd.length },
     `Added ${toAdd.length} question${toAdd.length === 1 ? "" : "s"}.`,
   );
+}
+
+// ─────────────────────── Questions written inside the exam ───────────────────────
+
+/** The private bank that holds the questions a teacher writes inside exams of one class. */
+const EXAM_BANK_NAME = "Exam questions";
+
+async function examQuestionBank(teacherId: string, subjectId: string): Promise<string> {
+  const existing = await db.questionBank.findFirst({
+    where: { ownerId: teacherId, subjectId, name: EXAM_BANK_NAME },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const bank = await db.questionBank.create({
+    data: {
+      ownerId: teacherId,
+      subjectId,
+      name: EXAM_BANK_NAME,
+      description: "Questions written inside exams. Created automatically.",
+      visibility: "PRIVATE",
+    },
+    select: { id: true },
+  });
+  return bank.id;
+}
+
+/**
+ * Writes a question directly inside a draft exam (the simple flow: no separate question bank).
+ * `questionId = null` creates the question (in the teacher's automatic bank) and appends it as a
+ * fixed question; otherwise it edits a fixed question of this exam and copies its marks over.
+ * Validation, picture ownership and auditing are those of the question actions.
+ */
+export async function saveExamQuestionAction(
+  examId: string,
+  questionId: string | null,
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await authorizeTeacher();
+  if (!auth.ok) return auth.result;
+  const owned = await loadOwnedExam(auth.user, examId);
+  if (!owned) return failure(NOT_FOUND);
+  if (!owned.permissions.canEditQuestions) return failure(LOCKED);
+  const fields = typeof input === "object" && input !== null ? { ...input } : {};
+
+  if (questionId === null) {
+    const bankId = await examQuestionBank(auth.user.id, owned.exam.subjectId);
+    const created = await createQuestionAction({ ...fields, bankId, topicIds: [] });
+    if (!created.ok) return created;
+    const [question, last] = await Promise.all([
+      db.question.findUniqueOrThrow({
+        where: { id: created.data.id },
+        select: { defaultMarks: true },
+      }),
+      db.examQuestion.aggregate({ where: { examId, ruleId: null }, _max: { position: true } }),
+    ]);
+    await db.examQuestion.create({
+      data: {
+        examId,
+        questionId: created.data.id,
+        position: (last._max.position ?? -1) + 1,
+        marks: question.defaultMarks,
+      },
+    });
+    await log(auth.user, "exam.content_change", examId, { added: 1 });
+    return success({ id: created.data.id }, "Question added to the exam.");
+  }
+
+  const row = await db.examQuestion.findFirst({
+    where: { examId, questionId, ruleId: null },
+    select: { id: true },
+  });
+  if (!row) return failure(NOT_FOUND);
+  const updated = await updateQuestionAction(questionId, fields);
+  if (!updated.ok) return updated;
+  const question = await db.question.findUniqueOrThrow({
+    where: { id: questionId },
+    select: { defaultMarks: true },
+  });
+  await db.examQuestion.update({ where: { id: row.id }, data: { marks: question.defaultMarks } });
+  await log(auth.user, "exam.content_change", examId, { edited: questionId });
+  return success({ id: questionId }, "Question saved.");
 }
 
 /** Resolves a fixed exam question the user owns, on an exam whose questions are editable. */
@@ -520,16 +603,16 @@ export async function assignGroupsAction(
   const auth = await authorizeTeacher();
   if (!auth.ok) return auth.result;
   const ids = examIdListSchema.safeParse(groupIds);
-  if (!ids.success) return failure("Choose at least one class.");
+  if (!ids.success) return failure("Choose at least one batch.");
   const owned = await loadOwnedExam(auth.user, examId);
   if (!owned) return failure(NOT_FOUND);
   if (!owned.permissions.canAssign) return failure("This exam can no longer be assigned.");
 
   const groups = await db.group.findMany({
-    where: { id: { in: ids.data }, ...assignableGroupsWhere(auth.user) },
+    where: { id: { in: ids.data }, ...assignableGroupsWhere() },
     select: { id: true },
   });
-  if (groups.length === 0) return failure("Those classes are not available to you.");
+  if (groups.length === 0) return failure("Those batches are not available to you.");
   const { count } = await db.examAssignment.createMany({
     data: groups.map((g) => ({ examId, groupId: g.id, assignedById: auth.user.id })),
     skipDuplicates: true,
@@ -540,7 +623,49 @@ export async function assignGroupsAction(
   }
   return success(
     { added: count },
-    count === 0 ? "Already assigned." : `Assigned to ${count} class${count === 1 ? "" : "es"}.`,
+    count === 0 ? "Already assigned." : `Invited ${count} batch${count === 1 ? "" : "es"}.`,
+  );
+}
+
+/** Creates direct assignments (skipping existing ones) and notifies the students afterwards. */
+async function inviteStudents(user: CurrentUser, examId: string, studentIds: string[]) {
+  const { count } = await db.examAssignment.createMany({
+    data: studentIds.map((studentId) => ({ examId, studentId, assignedById: user.id })),
+    skipDuplicates: true,
+  });
+  if (count > 0) {
+    await log(user, "exam.assign", examId, { students: count });
+    notifyAfterResponse("exam assigned", (now) => notifyExamAssigned(db, examId, now));
+  }
+  return count;
+}
+
+/** Invites students the teacher ticked in the "pick students" list. */
+export async function assignStudentsAction(
+  examId: string,
+  studentIds: string[],
+): Promise<ActionResult<{ added: number }>> {
+  const auth = await authorizeTeacher();
+  if (!auth.ok) return auth.result;
+  const ids = examIdListSchema.safeParse(studentIds);
+  if (!ids.success) return failure("Tick between 1 and 200 students.");
+  const owned = await loadOwnedExam(auth.user, examId);
+  if (!owned) return failure(NOT_FOUND);
+  if (!owned.permissions.canAssign) return failure("This exam can no longer be assigned.");
+
+  const students = await db.user.findMany({
+    where: { id: { in: ids.data }, role: { name: "STUDENT" }, status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (students.length === 0) return failure("Those students are not available.");
+  const count = await inviteStudents(
+    auth.user,
+    examId,
+    students.map((s) => s.id),
+  );
+  return success(
+    { added: count },
+    count === 0 ? "Already invited." : `Invited ${count} student${count === 1 ? "" : "s"}.`,
   );
 }
 
@@ -567,14 +692,11 @@ export async function assignStudentsByEmailAction(
   });
   const found = new Set(students.map((s) => s.email));
   const notFound = emails.filter((e) => !found.has(e));
-  const { count } = await db.examAssignment.createMany({
-    data: students.map((s) => ({ examId, studentId: s.id, assignedById: auth.user.id })),
-    skipDuplicates: true,
-  });
-  if (count > 0) {
-    await log(auth.user, "exam.assign", examId, { students: count });
-    notifyAfterResponse("exam assigned", (now) => notifyExamAssigned(db, examId, now));
-  }
+  const count = await inviteStudents(
+    auth.user,
+    examId,
+    students.map((s) => s.id),
+  );
   const parts = [`Assigned ${count} student${count === 1 ? "" : "s"}.`];
   if (notFound.length) parts.push(`No active student account for: ${notFound.join(", ")}.`);
   if (invalid.length) parts.push(`Not valid email addresses (skipped): ${invalid.join(", ")}.`);

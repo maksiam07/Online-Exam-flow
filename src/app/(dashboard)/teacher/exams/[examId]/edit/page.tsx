@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, LockIcon, UsersRoundIcon } from "lucide-react";
+import { ArrowLeftIcon, LockIcon, PlusIcon, UsersRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +10,6 @@ import { ExamPhaseBadge } from "@/features/exams/components/exam-phase-badge";
 import { ExamSettingsForm } from "@/features/exams/components/exam-settings-form";
 import { FixedQuestionsPanel } from "@/features/exams/components/fixed-questions-panel";
 import { PlanSummary } from "@/features/exams/components/plan-summary";
-import { QuestionPickerDialog } from "@/features/exams/components/question-picker-dialog";
 import { RulesPanel } from "@/features/exams/components/rules-panel";
 import { getExamBuilder, settingsFormValues } from "@/features/exams/queries";
 import { centsToMarks } from "@/lib/domain/marks";
@@ -49,7 +48,7 @@ export default async function ExamBuilderPage({
         actions={
           <Button asChild variant="outline">
             <Link href={`/teacher/exams/${exam.id}/assign`}>
-              <UsersRoundIcon aria-hidden /> Assign
+              <UsersRoundIcon aria-hidden /> Invite students
             </Link>
           </Button>
         }
@@ -70,41 +69,49 @@ export default async function ExamBuilderPage({
             <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
               <div>
                 <CardTitle>
-                  <h2>Fixed questions</h2>
+                  <h2>Questions</h2>
                 </CardTitle>
                 <CardDescription>
-                  Every student answers these. Use the arrows to set the default order.
+                  MCQ, true/false, short answer and number questions are graded automatically;
+                  written answers (typed or photos of handwriting) you mark under Grading.
                 </CardDescription>
               </div>
               {editable ? (
-                <QuestionPickerDialog examId={exam.id} banks={banks} topics={topics} />
+                <Button asChild>
+                  <Link href={`/teacher/exams/${exam.id}/questions/new`}>
+                    <PlusIcon aria-hidden /> Add question
+                  </Link>
+                </Button>
               ) : null}
             </CardHeader>
             <CardContent>
-              <FixedQuestionsPanel rows={fixed} editable={editable} />
+              <FixedQuestionsPanel examId={exam.id} rows={fixed} editable={editable} />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Random rules</h2>
-              </CardTitle>
-              <CardDescription>
-                Each student gets their own random selection. Every question in a rule is worth the
-                same, so totals are equal for everyone.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RulesPanel
-                examId={exam.id}
-                rules={rules}
-                banks={banks}
-                topics={topics}
-                editable={editable}
-              />
-            </CardContent>
-          </Card>
+          {/* Random rules belong to the question-bank workflow; shown only for exams that use them. */}
+          {rules.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>Random rules</h2>
+                </CardTitle>
+                <CardDescription>
+                  Each student gets their own random selection. Every question in a rule is worth
+                  the same, so totals are equal for everyone.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RulesPanel
+                  examId={exam.id}
+                  rules={rules}
+                  banks={banks}
+                  topics={topics}
+                  editable={editable}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>

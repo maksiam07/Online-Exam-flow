@@ -42,6 +42,7 @@ describe("toStudentQuestion (answer-key leak protection)", () => {
         "image",
         "marks",
         "options",
+        "photos",
         "position",
         "response",
         "revision",

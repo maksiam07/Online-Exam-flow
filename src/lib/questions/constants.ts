@@ -17,7 +17,7 @@ export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   TRUE_FALSE: "True / false",
   SHORT_ANSWER: "Short answer",
   NUMERIC: "Numeric",
-  ESSAY: "Essay",
+  ESSAY: "Written answer",
 };
 
 export const QUESTION_TYPE_HINT: Record<QuestionType, string> = {
@@ -26,7 +26,7 @@ export const QUESTION_TYPE_HINT: Record<QuestionType, string> = {
   TRUE_FALSE: "A statement that is either true or false.",
   SHORT_ANSWER: "A word or phrase matched against accepted answers.",
   NUMERIC: "A number, correct within a tolerance.",
-  ESSAY: "Free text, graded manually by the teacher.",
+  ESSAY: "Typed or a photo of handwriting; the teacher marks it.",
 };
 
 /** Types graded automatically by the server (essays go to the manual grading queue). */

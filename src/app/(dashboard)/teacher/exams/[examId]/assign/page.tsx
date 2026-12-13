@@ -8,7 +8,7 @@ import { ExamPhaseBadge } from "@/features/exams/components/exam-phase-badge";
 import { getExamAssignments } from "@/features/exams/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Assign exam" };
+export const metadata: Metadata = { title: "Invite students" };
 
 export default async function AssignExamPage({
   params,
@@ -21,7 +21,7 @@ export default async function AssignExamPage({
   return (
     <>
       <PageHeader
-        title={`Assign “${data.exam.title}”`}
+        title={`Invite students to “${data.exam.title}”`}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <Link

@@ -10,7 +10,7 @@ import { getGroupForManage } from "@/features/groups/queries";
 import { getTaughtSubjects } from "@/features/questions/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Class" };
+export const metadata: Metadata = { title: "Batch" };
 
 export default async function GroupPage({ params }: PageProps<"/teacher/groups/[groupId]">) {
   const user = await requireRole("TEACHER");

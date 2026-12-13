@@ -20,26 +20,22 @@ export type NavIcon =
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
 /**
- * Sidebar entries per role. Items are added here as each phase ships its pages, so the
- * navigation never links to a page that does not exist yet.
+ * Sidebar entries per role, kept short on purpose (phase 11, "simple flow"). Question banks,
+ * reports, the audit log and settings still exist and open by URL, but are not in the menu.
+ * Words: a "class" is a subject (e.g. CSE-301) taught by teachers; a "batch" is a group of students.
  */
 export const NAV_ITEMS: Record<RoleName, NavItem[]> = {
   ADMIN: [
     { href: "/admin", label: "Overview", icon: "dashboard" },
     { href: "/admin/users", label: "Users", icon: "users" },
-    { href: "/admin/subjects", label: "Subjects", icon: "subjects" },
-    { href: "/admin/groups", label: "Classes", icon: "groups" },
-    { href: "/admin/reports", label: "Reports", icon: "reports" },
-    { href: "/admin/audit-log", label: "Audit log", icon: "audit" },
-    { href: "/admin/settings", label: "Settings", icon: "settings" },
+    { href: "/admin/subjects", label: "Classes", icon: "subjects" },
+    { href: "/admin/groups", label: "Batches", icon: "groups" },
   ],
   TEACHER: [
     { href: "/teacher", label: "Overview", icon: "dashboard" },
-    { href: "/teacher/banks", label: "Question banks", icon: "banks" },
-    { href: "/teacher/questions", label: "Questions", icon: "questions" },
+    { href: "/teacher/classes", label: "My classes", icon: "subjects" },
     { href: "/teacher/exams", label: "Exams", icon: "exams" },
     { href: "/teacher/grading", label: "Grading", icon: "grading" },
-    { href: "/teacher/groups", label: "Classes", icon: "groups" },
   ],
   STUDENT: [
     { href: "/student", label: "My exams", icon: "dashboard" },

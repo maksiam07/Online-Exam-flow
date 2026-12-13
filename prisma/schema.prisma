@@ -514,10 +514,30 @@ model Answer {
   gradedAt       DateTime?
   updatedAt      DateTime      @updatedAt
 
+  /// Photos of handwritten pages (written answers only).
+  photos AnswerPhoto[]
+
   @@unique([attemptId, examQuestionId])
   @@unique([attemptId, position])
   @@index([examQuestionId])
   @@index([gradingStatus])
+}
+
+/// A photo of a student's handwritten answer to a written (ESSAY) question, re-encoded on upload
+/// like question pictures (WebP, at most 2000 px, metadata removed). Added and removed only while
+/// the attempt is in progress; deleted with the answer. A photo counts as an answer for grading.
+model AnswerPhoto {
+  id        String   @id @default(cuid())
+  answerId  String
+  answer    Answer   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mimeType  String   @default("image/webp")
+  width     Int
+  height    Int
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  @@index([answerId, createdAt])
 }
 
 model Result {

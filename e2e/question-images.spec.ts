@@ -22,7 +22,7 @@ test.describe("teacher", () => {
 
   test("uploads a picture, has to describe it, and sees it in the preview", async ({ page }) => {
     await page.goto("/teacher/questions/new");
-    await page.getByRole("radio", { name: /Essay/ }).check();
+    await page.getByRole("radio", { name: /Written answer/ }).check();
     await page
       .getByLabel("Question text")
       .fill(`${PICTURE_QUESTION_PREFIX} ${Date.now()}: what does the picture show?`);

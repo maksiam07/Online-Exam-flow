@@ -121,7 +121,7 @@ export default async function StudentHomePage() {
         description={
           groups.length > 0 ? (
             <span className="inline-flex flex-wrap items-center gap-1.5">
-              Your classes:
+              Your batch:
               {groups.map((g) => (
                 <Badge key={g.id} variant="secondary">
                   {g.name}
@@ -129,7 +129,7 @@ export default async function StudentHomePage() {
               ))}
             </span>
           ) : (
-            "You are not in a class yet. Your teacher will add you."
+            "You are not in a batch yet. Your administrator can add you."
           )
         }
       />

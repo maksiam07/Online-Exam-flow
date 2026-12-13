@@ -40,7 +40,7 @@ async function RegisterLink() {
         href="/register"
         className="font-medium text-foreground underline-offset-4 hover:underline"
       >
-        Create a student account
+        Create an account
       </Link>
     </span>
   );

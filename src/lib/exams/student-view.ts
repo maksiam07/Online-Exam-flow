@@ -1,3 +1,4 @@
+import { toAnswerPhotoView, type AnswerPhotoView } from "@/lib/images/answer-photo-view";
 import { toQuestionImageView, type QuestionImageView } from "@/lib/images/question-image-view";
 import type { QuestionType } from "@/lib/questions/constants";
 import { displayOrder, keyFor, responseToKeys } from "./option-keys";
@@ -23,6 +24,8 @@ export type StudentQuestion = {
   flagged: boolean;
   revision: number;
   timeSpentMs: number;
+  /** The student's own photos of handwritten pages (written answers). */
+  photos: AnswerPhotoView[];
 };
 
 export type AnswerRow = {
@@ -33,6 +36,7 @@ export type AnswerRow = {
   flagged: boolean;
   revision: number;
   timeSpentMs: number;
+  photos?: ReadonlyArray<{ id: string; width: number; height: number }>;
 };
 
 export function toStudentQuestion(
@@ -57,5 +61,6 @@ export function toStudentQuestion(
     flagged: answer.flagged,
     revision: answer.revision,
     timeSpentMs: answer.timeSpentMs,
+    photos: (answer.photos ?? []).map(toAnswerPhotoView),
   };
 }

@@ -90,7 +90,20 @@ type Props = {
   lock?: SettingsLock;
   /** Shown next to the pass mark, e.g. the current total of a draft. */
   totalMarksHint?: string;
+  /** Create mode: the class (subject) picked when it is one of `subjects`. */
+  defaultSubjectId?: string;
 };
+
+/** Fields kept under "More settings" so the first screen stays short. */
+const ADVANCED_FIELDS = [
+  "negativeMarkPercent",
+  "maxAttempts",
+  "shuffleQuestions",
+  "shuffleOptions",
+  "requireFullscreen",
+  "resultsVisibility",
+  "reviewMode",
+] as const;
 
 /** The form needs the viewer's timezone, so it only renders in the browser. */
 export function ExamSettingsForm(props: Props) {
@@ -124,6 +137,7 @@ function SettingsFormInner({
   subjects = [],
   lock = "none",
   totalMarksHint,
+  defaultSubjectId,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -133,11 +147,11 @@ function SettingsFormInner({
     const base = initial ?? defaultSettings(new Date());
     return {
       ...base,
-      subjectId: subjects[0]?.id ?? "",
+      subjectId: subjects.find((s) => s.id === defaultSubjectId)?.id ?? subjects[0]?.id ?? "",
       startsAt: toDateTimeLocalValue(new Date(base.startsAt)),
       endsAt: toDateTimeLocalValue(new Date(base.endsAt)),
     };
-  }, [initial, subjects]);
+  }, [initial, subjects, defaultSubjectId]);
 
   const isLocked = (field: keyof SettingsValues) =>
     lock === "all" ||
@@ -171,6 +185,8 @@ function SettingsFormInner({
   const { register, formState } = form;
   const { errors } = formState;
   const durationMinutes = useWatch({ control: form.control, name: "durationMinutes" });
+  const [moreOpen, setMoreOpen] = useState(false);
+  const advancedError = ADVANCED_FIELDS.some((name) => errors[name]);
 
   const onSubmit = form.handleSubmit((values) => {
     setServerError(null);
@@ -221,7 +237,7 @@ function SettingsFormInner({
       <FieldGroup>
         {mode === "create" ? (
           <Field data-invalid={errors.subjectId ? true : undefined}>
-            <FieldLabel htmlFor="subjectId">Subject</FieldLabel>
+            <FieldLabel htmlFor="subjectId">Class</FieldLabel>
             <NativeSelect id="subjectId" className="w-full" {...register("subjectId")}>
               {subjects.map((s) => (
                 <NativeSelectOption key={s.id} value={s.id}>
@@ -230,7 +246,7 @@ function SettingsFormInner({
               ))}
             </NativeSelect>
             <FieldDescription>
-              Questions can be drawn from this subject&apos;s banks. It cannot change later.
+              The class this exam belongs to. It cannot change later.
             </FieldDescription>
             {errors.subjectId?.message ? <FieldError>{errors.subjectId.message}</FieldError> : null}
           </Field>
@@ -317,105 +333,124 @@ function SettingsFormInner({
             ) : null}
             {errors.passMarks?.message ? <FieldError>{errors.passMarks.message}</FieldError> : null}
           </Field>
-          <Field data-invalid={errors.negativeMarkPercent ? true : undefined}>
-            <FieldLabel htmlFor="negativeMarkPercent">
-              Negative marking (%){lockIcon("negativeMarkPercent")}
-            </FieldLabel>
-            <Input
-              id="negativeMarkPercent"
-              inputMode="decimal"
-              disabled={isLocked("negativeMarkPercent")}
-              {...register("negativeMarkPercent")}
-            />
-            <FieldDescription>
-              Deducted from a question&apos;s marks for a wrong answer. 0 = off.
-            </FieldDescription>
-            {errors.negativeMarkPercent?.message ? (
-              <FieldError>{errors.negativeMarkPercent.message}</FieldError>
-            ) : null}
-          </Field>
-          <Field data-invalid={errors.maxAttempts ? true : undefined}>
-            <FieldLabel htmlFor="maxAttempts">Attempts allowed{lockIcon("maxAttempts")}</FieldLabel>
-            <Input
-              id="maxAttempts"
-              inputMode="numeric"
-              disabled={isLocked("maxAttempts")}
-              {...register("maxAttempts")}
-            />
-            {errors.maxAttempts?.message ? (
-              <FieldError>{errors.maxAttempts.message}</FieldError>
-            ) : null}
-          </Field>
         </div>
 
-        <FieldSet>
-          <FieldLegend variant="label">Delivery</FieldLegend>
-          <div className="flex flex-col gap-2 text-sm">
-            {(
-              [
-                ["shuffleQuestions", "Shuffle question order for each student"],
-                ["shuffleOptions", "Shuffle answer options for each student"],
-                [
-                  "requireFullscreen",
-                  "Ask students to stay in fullscreen (exits are logged, never auto-failed)",
-                ],
-              ] as const
-            ).map(([name, label]) => (
-              <label key={name} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  disabled={isLocked(name)}
-                  {...register(name)}
+        <details
+          open={moreOpen || advancedError}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+          className="group rounded-lg border px-4 py-3"
+        >
+          <summary className="cursor-pointer text-sm font-medium select-none">
+            More settings (optional)
+            <span className="ml-2 font-normal text-muted-foreground">
+              shuffling, negative marks, attempts, when students see results
+            </span>
+          </summary>
+          <div className="mt-4 flex flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={errors.negativeMarkPercent ? true : undefined}>
+                <FieldLabel htmlFor="negativeMarkPercent">
+                  Negative marking (%){lockIcon("negativeMarkPercent")}
+                </FieldLabel>
+                <Input
+                  id="negativeMarkPercent"
+                  inputMode="decimal"
+                  disabled={isLocked("negativeMarkPercent")}
+                  {...register("negativeMarkPercent")}
                 />
-                {label}
-                {lockIcon(name)}
-              </label>
-            ))}
-          </div>
-        </FieldSet>
+                <FieldDescription>
+                  Deducted from a question&apos;s marks for a wrong answer. 0 = off.
+                </FieldDescription>
+                {errors.negativeMarkPercent?.message ? (
+                  <FieldError>{errors.negativeMarkPercent.message}</FieldError>
+                ) : null}
+              </Field>
+              <Field data-invalid={errors.maxAttempts ? true : undefined}>
+                <FieldLabel htmlFor="maxAttempts">
+                  Attempts allowed{lockIcon("maxAttempts")}
+                </FieldLabel>
+                <Input
+                  id="maxAttempts"
+                  inputMode="numeric"
+                  disabled={isLocked("maxAttempts")}
+                  {...register("maxAttempts")}
+                />
+                {errors.maxAttempts?.message ? (
+                  <FieldError>{errors.maxAttempts.message}</FieldError>
+                ) : null}
+              </Field>
+            </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <FieldSet>
-            <FieldLegend variant="label">Students see their result…</FieldLegend>
-            <div className="flex flex-col gap-2 text-sm">
-              {RESULTS_VISIBILITIES.map((v) => (
-                <label key={v} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    value={v}
-                    className="size-4 accent-primary"
-                    disabled={isLocked("resultsVisibility")}
-                    {...register("resultsVisibility")}
-                  />
-                  {RESULTS_VISIBILITY_LABEL[v]}
-                </label>
-              ))}
+            <FieldSet>
+              <FieldLegend variant="label">Delivery</FieldLegend>
+              <div className="flex flex-col gap-2 text-sm">
+                {(
+                  [
+                    ["shuffleQuestions", "Shuffle question order for each student"],
+                    ["shuffleOptions", "Shuffle answer options for each student"],
+                    [
+                      "requireFullscreen",
+                      "Ask students to stay in fullscreen (exits are logged, never auto-failed)",
+                    ],
+                  ] as const
+                ).map(([name, label]) => (
+                  <label key={name} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      disabled={isLocked(name)}
+                      {...register(name)}
+                    />
+                    {label}
+                    {lockIcon(name)}
+                  </label>
+                ))}
+              </div>
+            </FieldSet>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <FieldSet>
+                <FieldLegend variant="label">Students see their result…</FieldLegend>
+                <div className="flex flex-col gap-2 text-sm">
+                  {RESULTS_VISIBILITIES.map((v) => (
+                    <label key={v} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        value={v}
+                        className="size-4 accent-primary"
+                        disabled={isLocked("resultsVisibility")}
+                        {...register("resultsVisibility")}
+                      />
+                      {RESULTS_VISIBILITY_LABEL[v]}
+                    </label>
+                  ))}
+                </div>
+              </FieldSet>
+              <FieldSet>
+                <FieldLegend variant="label">…and can review</FieldLegend>
+                <div className="flex flex-col gap-2 text-sm">
+                  {REVIEW_MODES.map((v) => (
+                    <label key={v} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        value={v}
+                        className="size-4 accent-primary"
+                        disabled={isLocked("reviewMode")}
+                        {...register("reviewMode")}
+                      />
+                      {REVIEW_MODE_LABEL[v]}
+                    </label>
+                  ))}
+                </div>
+              </FieldSet>
             </div>
-          </FieldSet>
-          <FieldSet>
-            <FieldLegend variant="label">…and can review</FieldLegend>
-            <div className="flex flex-col gap-2 text-sm">
-              {REVIEW_MODES.map((v) => (
-                <label key={v} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    value={v}
-                    className="size-4 accent-primary"
-                    disabled={isLocked("reviewMode")}
-                    {...register("reviewMode")}
-                  />
-                  {REVIEW_MODE_LABEL[v]}
-                </label>
-              ))}
-            </div>
-          </FieldSet>
-        </div>
+          </div>
+        </details>
       </FieldGroup>
 
       {lock !== "all" ? (
         <SubmitButton pending={pending} pendingLabel="Saving…" className="self-start">
-          {mode === "create" ? "Create draft exam" : "Save settings"}
+          {mode === "create" ? "Next: write questions" : "Save settings"}
         </SubmitButton>
       ) : null}
     </form>

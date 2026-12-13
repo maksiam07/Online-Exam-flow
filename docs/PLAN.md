@@ -19,6 +19,7 @@ the owner's approval and are recorded in the decision log at the bottom.
 | 8     | Deploy to Vercel, smoke-test production, docs                 | ✅ approved, merged |
 | 9     | Branding: logo, display font, area colours, dark mode         | ✅ approved, merged |
 | 10    | Question pictures: upload, exam display, access control       | ✅ approved, merged |
+| 11    | Simple flow: classes, batches, exam questions, answer photos  | ⏳ for approval     |
 
 Every phase ends with: format, lint, typecheck, unit tests, production build, a commit on
 branch `phase-N-…`, a summary, and a stop for approval (merge to `main` after approval).
@@ -226,3 +227,9 @@ the hundredth. Blank answers always score 0 and are never penalised.
 | 2026-12-09 | Phase 10: one optional picture per question, stored in Postgres (`QuestionImage`, re-encoded to WebP <= 1600 px, no EXIF)              | Owner decision: no new service or account; access checks stay in our own route.                              |
 | 2026-12-09 | Pictures are frozen into exam snapshots (`ExamQuestion.imageId`); students load them only after starting that exam                     | No leak before the exam opens; later edits to the bank never change a running exam.                          |
 | 2026-12-09 | `sharp` 0.35.5 pinned as a direct dependency (it was already installed through Next.js)                                                | Decodes and re-encodes uploads on the server; strips metadata such as GPS.                                   |
+| 2026-12-13 | Phase 11 simple flow: menus show only classes, exams, grading and results; other pages stay reachable by URL                           | Owner: "ekdom simple". Nothing is deleted, so the thesis keeps banks, analytics and reports.                 |
+| 2026-12-13 | Wording: "class" = Subject (admin gives it to teachers), "batch" = Group of students; no schema change                                 | The owner's words; the existing tables already model both.                                                   |
+| 2026-12-13 | Teachers sign up themselves; they see no batch or student until an admin gives them a class; admins are notified                       | Owner decision "Nije khulbe, admin class dibe". Admins are told only after the email is verified (no spam).  |
+| 2026-12-13 | Students choose their batch at sign-up (required when batches exist); teachers may invite any batch or chosen students                 | Owner decision "Signup-e batch select". Batches span classes (one batch takes many subjects).                |
+| 2026-12-13 | Questions are written inside the exam; they are stored in a private "Exam questions" bank per teacher and class                        | One editor, one validation and the publish snapshot stay unchanged; banks remain for reuse.                  |
+| 2026-12-13 | Written answers accept up to 6 photos of paper (`AnswerPhoto`, Postgres, WebP <= 2000 px), stored at once, not through autosave        | Owner request (handwritten answers). A photo-only answer counts as answered and goes to manual marking.      |

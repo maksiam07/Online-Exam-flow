@@ -13,6 +13,7 @@ export const dedupeKeys = {
   examAssigned: (examId: string, userId: string) => `exam-assigned:${examId}:${userId}`,
   examStarting: (examId: string, userId: string) => `exam-starting:${examId}:${userId}`,
   resultsPublished: (examId: string, userId: string) => `result-published:${examId}:${userId}`,
+  teacherSignedUp: (teacherId: string, adminId: string) => `teacher-signup:${teacherId}:${adminId}`,
 };
 
 /** Label of the email button for each kind. */
@@ -69,6 +70,19 @@ export function resultsPublishedMessage(exam: {
     title: `Results available: ${exam.title}`,
     body: `Your result for ${exam.title} (${exam.subjectCode}) is ready to view.`,
     link: `/student/exams/${exam.id}`,
+  };
+}
+
+/** Tells admins a self-registered teacher is waiting for classes (they can do nothing before). */
+export function teacherSignedUpMessage(teacher: {
+  id: string;
+  name: string;
+  email: string;
+}): NotificationMessage {
+  return {
+    title: `New teacher: ${teacher.name}`,
+    body: `${teacher.name} (${teacher.email}) signed up as a teacher. Tick the classes they teach; until then they cannot create exams or see students.`,
+    link: `/admin/users/${teacher.id}`,
   };
 }
 

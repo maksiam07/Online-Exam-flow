@@ -54,7 +54,7 @@ function SignInButton() {
   );
 }
 
-/** Sign-up buttons only while students may create their own accounts. */
+/** Sign-up buttons only while students and teachers may create their own accounts. */
 async function HeroActions() {
   if (!(await selfRegistrationOpen())) {
     return (
@@ -69,7 +69,7 @@ async function HeroActions() {
   return (
     <>
       <Button asChild size="lg">
-        <Link href="/register">Create a student account</Link>
+        <Link href="/register">Create an account</Link>
       </Button>
       <Button asChild size="lg" variant="outline">
         <Link href="/login">I already have an account</Link>
@@ -102,8 +102,8 @@ export default function LandingPage() {
             Run exams online. Get grades in seconds.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
-            {APP_TAGLINE} {APP_NAME} helps teachers build question banks and schedule exams, and
-            gives students a calm, reliable place to take them.
+            {APP_TAGLINE} Teachers create exams for their classes and invite a batch; students take
+            them and see their auto-graded result.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Suspense fallback={<SignInButton />}>

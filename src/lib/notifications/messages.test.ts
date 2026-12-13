@@ -6,6 +6,7 @@ import {
   examStartingMessage,
   resultsPublishedMessage,
   startsWithin,
+  teacherSignedUpMessage,
 } from "./messages";
 
 const exam = {
@@ -48,6 +49,15 @@ describe("notification messages", () => {
     expect(dedupeKeys.examAssigned("e1", "u1")).toBe("exam-assigned:e1:u1");
     expect(dedupeKeys.examStarting("e1", "u1")).not.toBe(dedupeKeys.examAssigned("e1", "u1"));
     expect(dedupeKeys.resultsPublished("e1", "u2")).toBe("result-published:e1:u2");
+    expect(dedupeKeys.teacherSignedUp("t1", "a1")).toBe("teacher-signup:t1:a1");
+  });
+
+  it("asks admins to give a new teacher their classes", () => {
+    const m = teacherSignedUpMessage({ id: "t1", name: "Rahim Uddin", email: "rahim@uni.edu" });
+    expect(m.title).toBe("New teacher: Rahim Uddin");
+    expect(m.body).toContain("rahim@uni.edu");
+    expect(m.body).toContain("Tick the classes they teach");
+    expect(m.link).toBe("/admin/users/t1");
   });
 
   it("finds exams starting within the next day", () => {

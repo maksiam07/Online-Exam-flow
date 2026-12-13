@@ -5,6 +5,7 @@ import { assignedToStudentWhere, readableExamWhere } from "@/lib/exams/access";
 import { examPhase } from "@/lib/exams/phase";
 import { parseStoredResponse } from "@/lib/exams/responses";
 import { toQuestionImageView } from "@/lib/images/question-image-view";
+import { toAnswerPhotoView } from "@/lib/images/answer-photo-view";
 import { parseQuestionSnapshot } from "@/lib/exams/snapshot";
 import { decimalString } from "@/lib/questions/persist";
 import type { CurrentUser } from "@/lib/rbac/access";
@@ -55,6 +56,9 @@ function resultView(result: {
 }
 
 export type ResultView = ReturnType<typeof resultView>;
+
+/** Answer photos as shown on result and grading pages (no bytes: they load by id). */
+const PHOTO_SELECT = { id: true, width: true, height: true } as const;
 
 // ─────────────────────────────── Students ───────────────────────────────
 
@@ -217,6 +221,7 @@ function loadStudentAttempt(attemptId: string) {
           gradingStatus: true,
           awardedMarks: true,
           feedback: true,
+          photos: { orderBy: { createdAt: "asc" }, select: PHOTO_SELECT },
           examQuestion: { select: { marks: true, snapshot: true } },
         },
       },
@@ -377,6 +382,7 @@ export async function getAttemptReviewForTeacher(
           feedback: true,
           gradedAt: true,
           gradedBy: { select: { name: true } },
+          photos: { orderBy: { createdAt: "asc" }, select: PHOTO_SELECT },
           examQuestion: { select: { marks: true, snapshot: true } },
         },
       },
@@ -463,6 +469,7 @@ export async function getGradingQueue(user: CurrentUser, examId: string | null, 
           },
         },
         examQuestion: { select: { marks: true, snapshot: true } },
+        photos: { orderBy: { createdAt: "asc" }, select: PHOTO_SELECT },
       },
     }),
   ]);
@@ -496,6 +503,7 @@ export async function getGradingQueue(user: CurrentUser, examId: string | null, 
             : response?.kind === "number"
               ? response.value
               : null,
+        photos: a.photos.map(toAnswerPhotoView),
         feedback: a.feedback,
       };
     }),

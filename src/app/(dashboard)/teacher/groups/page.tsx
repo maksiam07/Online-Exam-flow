@@ -16,7 +16,7 @@ import {
 import { listTeacherGroups } from "@/features/groups/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Classes" };
+export const metadata: Metadata = { title: "Batches" };
 
 export default async function GroupsPage() {
   const user = await requireRole("TEACHER");
@@ -25,8 +25,8 @@ export default async function GroupsPage() {
   return (
     <>
       <PageHeader
-        title="Classes"
-        description="Groups of students you assign exams to. Classes of subjects you teach are listed too."
+        title="Batches"
+        description="Groups of students you invite to exams. Batches of the classes you teach are listed too."
         actions={
           <Button asChild>
             <Link href="/teacher/groups/new">
@@ -38,11 +38,11 @@ export default async function GroupsPage() {
       {groups.length === 0 ? (
         <EmptyState
           icon={UsersRoundIcon}
-          title="No classes yet"
-          description="Create a class and add students by email, then assign exams to the whole class at once."
+          title="No batches yet"
+          description="Create a batch and add students by email, then invite the whole batch to an exam at once."
           action={
             <Button asChild>
-              <Link href="/teacher/groups/new">Create a class</Link>
+              <Link href="/teacher/groups/new">Create a batch</Link>
             </Button>
           }
         />

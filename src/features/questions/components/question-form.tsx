@@ -42,6 +42,7 @@ import {
 } from "@/lib/questions/constants";
 import { questionInputSchema } from "@/lib/validation/question";
 import { cn } from "@/lib/utils";
+import { saveExamQuestionAction } from "@/features/exams/actions";
 import { createQuestionAction, createTopicAction, updateQuestionAction } from "../actions";
 import { draftToInput, emptyDraft, inputPathToDraftPath, type QuestionDraft } from "../draft";
 import { QuestionImageField } from "./question-image-field";
@@ -67,12 +68,15 @@ export function QuestionForm({
   initial,
   banks,
   subjects,
+  examId,
 }: {
   mode: "create" | "edit";
   questionId?: string;
   initial: QuestionDraft;
   banks: OwnBank[];
   subjects: TaughtSubject[];
+  /** Set when the question is written inside an exam: no bank or topics, saves into the exam. */
+  examId?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -142,8 +146,13 @@ export function QuestionForm({
       setServerError(null);
       startTransition(async () => {
         const input = draftToInput(values);
-        const result =
-          mode === "edit" && questionId
+        const result = examId
+          ? await saveExamQuestionAction(
+              examId,
+              mode === "edit" ? (questionId ?? null) : null,
+              input,
+            )
+          : mode === "edit" && questionId
             ? await updateQuestionAction(questionId, input)
             : await createQuestionAction(input);
         if (!result.ok) {
@@ -169,7 +178,9 @@ export function QuestionForm({
           window.scrollTo({ top: 0, behavior: "smooth" });
           document.getElementById("stem")?.focus();
         } else {
-          router.push(`/teacher/questions/${result.data.id}`);
+          router.push(
+            examId ? `/teacher/exams/${examId}/edit` : `/teacher/questions/${result.data.id}`,
+          );
           router.refresh();
         }
       });
@@ -456,7 +467,8 @@ export function QuestionForm({
 
               {type === "ESSAY" ? (
                 <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                  Essays are not auto-graded. Submissions go to your manual grading queue.
+                  Written answers are not auto-graded: students type their answer or upload photos
+                  of their handwritten pages, and you mark them under Grading.
                 </p>
               ) : null}
 
@@ -485,145 +497,168 @@ export function QuestionForm({
       </div>
 
       <div className="flex flex-col gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Details</h2>
-            </CardTitle>
-            <CardDescription>Used for filtering and random exam rules.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <Field data-invalid={errors.bankId ? true : undefined}>
-                <FieldLabel htmlFor="bankId">Question bank</FieldLabel>
-                <NativeSelect
-                  id="bankId"
-                  className="w-full"
-                  aria-invalid={errors.bankId ? true : undefined}
-                  {...register("bankId", {
-                    onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
-                      // Topics belong to a subject: drop the ones the new bank's subject does not have.
-                      const nextBank = banks.find((b) => b.id === event.target.value);
-                      const allowed = new Set(
-                        [
-                          ...(subjects.find((s) => s.id === nextBank?.subjectId)?.topics ?? []),
-                          ...addedTopics.filter((t) => t.subjectId === nextBank?.subjectId),
-                        ].map((t) => t.id),
-                      );
-                      setValue(
-                        "topicIds",
-                        getValues("topicIds").filter((id) => allowed.has(id)),
-                      );
-                    },
-                  })}
-                >
-                  <NativeSelectOption value="">Choose a bank…</NativeSelectOption>
-                  {banks.map((b) => (
-                    <NativeSelectOption key={b.id} value={b.id}>
-                      {b.subject.code} · {b.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                {errors.bankId?.message ? <FieldError>{errors.bankId.message}</FieldError> : null}
+        {examId ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Marks</h2>
+              </CardTitle>
+              <CardDescription>What this question is worth in the exam.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Field data-invalid={errors.marks ? true : undefined}>
+                <FieldLabel htmlFor="marks">Marks</FieldLabel>
+                <Input
+                  id="marks"
+                  inputMode="decimal"
+                  aria-invalid={errors.marks ? true : undefined}
+                  {...register("marks")}
+                />
+                {errors.marks?.message ? <FieldError>{errors.marks.message}</FieldError> : null}
               </Field>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Field data-invalid={errors.marks ? true : undefined}>
-                  <FieldLabel htmlFor="marks">Marks</FieldLabel>
-                  <Input
-                    id="marks"
-                    inputMode="decimal"
-                    aria-invalid={errors.marks ? true : undefined}
-                    {...register("marks")}
-                  />
-                  {errors.marks?.message ? <FieldError>{errors.marks.message}</FieldError> : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="difficulty">Difficulty</FieldLabel>
-                  <NativeSelect id="difficulty" className="w-full" {...register("difficulty")}>
-                    {DIFFICULTIES.map((d) => (
-                      <NativeSelectOption key={d} value={d}>
-                        {DIFFICULTY_LABEL[d]}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Details</h2>
+              </CardTitle>
+              <CardDescription>Used for filtering and random exam rules.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup>
+                <Field data-invalid={errors.bankId ? true : undefined}>
+                  <FieldLabel htmlFor="bankId">Question bank</FieldLabel>
+                  <NativeSelect
+                    id="bankId"
+                    className="w-full"
+                    aria-invalid={errors.bankId ? true : undefined}
+                    {...register("bankId", {
+                      onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
+                        // Topics belong to a subject: drop the ones the new bank's subject does not have.
+                        const nextBank = banks.find((b) => b.id === event.target.value);
+                        const allowed = new Set(
+                          [
+                            ...(subjects.find((s) => s.id === nextBank?.subjectId)?.topics ?? []),
+                            ...addedTopics.filter((t) => t.subjectId === nextBank?.subjectId),
+                          ].map((t) => t.id),
+                        );
+                        setValue(
+                          "topicIds",
+                          getValues("topicIds").filter((id) => allowed.has(id)),
+                        );
+                      },
+                    })}
+                  >
+                    <NativeSelectOption value="">Choose a bank…</NativeSelectOption>
+                    {banks.map((b) => (
+                      <NativeSelectOption key={b.id} value={b.id}>
+                        {b.subject.code} · {b.name}
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
+                  {errors.bankId?.message ? <FieldError>{errors.bankId.message}</FieldError> : null}
                 </Field>
-              </div>
 
-              <FieldSet>
-                <FieldLegend variant="label">Topics</FieldLegend>
-                {!subject ? (
-                  <FieldDescription>
-                    Choose a bank to see its subject&apos;s topics.
-                  </FieldDescription>
-                ) : (
-                  <>
-                    {topics.length === 0 ? (
-                      <FieldDescription>
-                        No topics yet for {subject.code}. Add one below.
-                      </FieldDescription>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {topics.map((t) => {
-                          const checked = topicIds.includes(t.id);
-                          return (
-                            <label
-                              key={t.id}
-                              className={cn(
-                                "cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                                checked
-                                  ? "border-primary bg-primary text-primary-foreground"
-                                  : "hover:bg-muted",
-                              )}
-                            >
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={checked}
-                                onChange={() => toggleTopic(t.id)}
-                              />
-                              {t.name}
-                            </label>
-                          );
-                        })}
+                <div className="grid grid-cols-2 gap-4">
+                  <Field data-invalid={errors.marks ? true : undefined}>
+                    <FieldLabel htmlFor="marks">Marks</FieldLabel>
+                    <Input
+                      id="marks"
+                      inputMode="decimal"
+                      aria-invalid={errors.marks ? true : undefined}
+                      {...register("marks")}
+                    />
+                    {errors.marks?.message ? <FieldError>{errors.marks.message}</FieldError> : null}
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="difficulty">Difficulty</FieldLabel>
+                    <NativeSelect id="difficulty" className="w-full" {...register("difficulty")}>
+                      {DIFFICULTIES.map((d) => (
+                        <NativeSelectOption key={d} value={d}>
+                          {DIFFICULTY_LABEL[d]}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                </div>
+
+                <FieldSet>
+                  <FieldLegend variant="label">Topics</FieldLegend>
+                  {!subject ? (
+                    <FieldDescription>
+                      Choose a bank to see its subject&apos;s topics.
+                    </FieldDescription>
+                  ) : (
+                    <>
+                      {topics.length === 0 ? (
+                        <FieldDescription>
+                          No topics yet for {subject.code}. Add one below.
+                        </FieldDescription>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {topics.map((t) => {
+                            const checked = topicIds.includes(t.id);
+                            return (
+                              <label
+                                key={t.id}
+                                className={cn(
+                                  "cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                                  checked
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "hover:bg-muted",
+                                )}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="sr-only"
+                                  checked={checked}
+                                  onChange={() => toggleTopic(t.id)}
+                                />
+                                {t.name}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {errors.topicIds?.message ? (
+                        <FieldError>{errors.topicIds.message}</FieldError>
+                      ) : null}
+                      <div className="flex gap-2">
+                        <Input
+                          aria-label="New topic name"
+                          placeholder="New topic"
+                          value={newTopic}
+                          maxLength={QUESTION_LIMITS.topicNameMax}
+                          onChange={(e) => setNewTopic(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addTopic();
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={addTopic}
+                          disabled={topicPending || !newTopic.trim()}
+                        >
+                          Add
+                        </Button>
                       </div>
-                    )}
-                    {errors.topicIds?.message ? (
-                      <FieldError>{errors.topicIds.message}</FieldError>
-                    ) : null}
-                    <div className="flex gap-2">
-                      <Input
-                        aria-label="New topic name"
-                        placeholder="New topic"
-                        value={newTopic}
-                        maxLength={QUESTION_LIMITS.topicNameMax}
-                        onChange={(e) => setNewTopic(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addTopic();
-                          }
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={addTopic}
-                        disabled={topicPending || !newTopic.trim()}
-                      >
-                        Add
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </FieldSet>
-            </FieldGroup>
-          </CardContent>
-        </Card>
+                    </>
+                  )}
+                </FieldSet>
+              </FieldGroup>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="flex flex-col gap-2 lg:sticky lg:top-20">
           <SubmitButton pending={pending} pendingLabel="Saving…">
-            {mode === "edit" ? "Save changes" : "Save question"}
+            {mode === "edit" ? "Save changes" : examId ? "Add to exam" : "Save question"}
           </SubmitButton>
           {mode === "create" ? (
             <Button type="button" variant="outline" disabled={pending} onClick={submit(true)}>

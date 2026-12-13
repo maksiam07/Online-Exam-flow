@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   gradeResponse,
+  isAnswered,
   outcomeFor,
   penaltyCents,
   summarizeAttempt,
@@ -204,6 +205,28 @@ describe("essays and malformed data", () => {
     expect(gradeResponse({ ...base, type: "ESSAY" }, text("My essay"), ONE)).toEqual({
       status: "PENDING_MANUAL",
       awardedCents: null,
+    });
+  });
+
+  it("counts photos of a handwritten answer as an answer, even with nothing typed", () => {
+    const essay: GradableQuestion = { ...base, type: "ESSAY" };
+    expect(gradeResponse(essay, null, ONE, { photoCount: 2 })).toEqual({
+      status: "PENDING_MANUAL",
+      awardedCents: null,
+    });
+    expect(gradeResponse(essay, text(" "), ONE, { photoCount: 0 })).toEqual({
+      status: "AUTO",
+      awardedCents: 0,
+    });
+    expect(isAnswered(null, { photoCount: 1 })).toBe(true);
+    expect(isAnswered(text(""))).toBe(false);
+  });
+
+  it("ignores photos on automatically graded questions", () => {
+    const q: GradableQuestion = { ...base, options: [{ id: "a", isCorrect: true }] };
+    expect(gradeResponse(q, null, ONE, { photoCount: 3 })).toEqual({
+      status: "AUTO",
+      awardedCents: 0,
     });
   });
 

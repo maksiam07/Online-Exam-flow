@@ -20,7 +20,8 @@ An online examination and quiz system for a university course, with three roles:
 Grading is automatic for single and multiple choice, true/false, short answer and numeric
 questions (with partial credit and optional negative marking); essays are graded by teachers.
 Any question can carry a picture (diagram, graph or photo) with a written description for
-screen readers; students can enlarge it during the exam.
+screen readers; students can enlarge it during the exam. Written answers may be typed or
+handwritten on paper and photographed (up to six pages); the teacher marks them.
 
 ## 2. Architecture
 
@@ -127,6 +128,27 @@ rate and a score histogram; per question:
 - Administration: invitations instead of admin-chosen passwords, role and suspension rules that
   prevent lock-out, subjects and teachers, all classes, platform reports and an audit log.
 
+### 3.6 The simple flow (Phase 11)
+
+The owner asked for a simpler product, so the menus show only the everyday path; every other
+page still works by URL and nothing was deleted.
+
+1. A teacher signs up and verifies the email; administrators get a notice. Until an
+   administrator gives the teacher a **class** (a subject), the teacher sees no batch or student.
+2. The class page lists the class's batches and the teacher's exams; "New exam" starts an exam
+   for that class with only the essential settings (the rest are under "More settings").
+3. Questions of every type are written inside the exam (stored in a private "Exam questions"
+   bank, so validation and publish snapshots are unchanged).
+4. The teacher invites whole **batches** or picks students (search by name, email or batch);
+   invited students get an in-app and email notification.
+5. Students choose their batch at sign-up, see the exam with its details, take it, and see the
+   automatically graded result (provisional until written answers are marked).
+
+Photos of handwritten answers (`AnswerPhoto`) are uploaded one request per photo while the
+attempt accepts saves (row lock, owner and deadline checks), re-encoded on the server, and served
+only to the student, the exam's teacher and administrators. A photo-only answer counts as
+answered and is queued for manual marking.
+
 ## 4. Security (summary)
 
 Server-side authorisation on every page, action and route with ownership checks inside queries;
@@ -139,9 +161,9 @@ append-only audit log. The OWASP Top 10 mapping and the Phase 7 findings are in
 
 | Level                  | Tool                                | Scope                                                                                                                                 | Result             |
 | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (48 files) | 577 passing        |
-| End-to-end             | Playwright                          | Student takes an exam (autosave, resume, submit, result, PDF); teacher results, review, analytics, CSV; access control and CSRF       | 36 passing         |
-| Accessibility          | axe-core (WCAG 2.1 AA)              | 23 pages across all roles plus the exam flow pages; phone width                                                                       | 0 serious/critical |
+| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (51 files) | 607 passing        |
+| End-to-end             | Playwright                          | Exam (autosave, resume, submit, result, PDF); results, analytics, CSV; access, CSRF; pictures; simple flow with answer photos         | 56 passing         |
+| Accessibility          | axe-core (WCAG 2.1 AA)              | 24 pages across all roles plus the exam flow pages; phone width                                                                       | 0 serious/critical |
 | Static                 | TypeScript strict, ESLint, Prettier | Whole code base                                                                                                                       | clean              |
 | Dependencies           | npm audit                           | Runtime dependencies                                                                                                                  | 0 findings         |
 | Continuous integration | GitHub Actions                      | All of the above except E2E (E2E when a test database is configured) plus the production build                                        | on every push      |
@@ -164,6 +186,9 @@ checks of the HTML and the React Server Component payload.
   question text only, without pictures.
 - **Pictures** are added in the question editor; the spreadsheet import and export carry text
   only. They are stored in the database (about 0.1–0.4 MB each after re-encoding).
+- **Answer photos** are stored in the database too (up to six per written answer, about
+  0.2–0.6 MB each); a large course would move them to object storage. The PDF slip does not
+  include them.
 - **Scale:** analytics and reports load results into memory (bounded queries); fine for courses
   of hundreds of students, not for a whole university without SQL-side aggregation.
 - **Item analysis** follows classical test theory; small classes (< 10) get no discrimination

@@ -33,8 +33,10 @@ import { useIsClient } from "@/hooks/use-is-client";
 import { formatCountdown } from "@/lib/domain/timing";
 import { isAnswered } from "@/lib/exams/responses";
 import type { StudentQuestion } from "@/lib/exams/student-view";
+import type { AnswerPhotoView } from "@/lib/images/answer-photo-view";
 import { QUESTION_TYPE_LABEL } from "@/lib/questions/constants";
 import { cn } from "@/lib/utils";
+import { AnswerPhotoUpload } from "./answer-photo-upload";
 import { QuestionInput } from "./question-input";
 import { QuestionNavigator } from "./question-navigator";
 import { useAutosave, type SaveStatus } from "./use-autosave";
@@ -124,6 +126,12 @@ function Runner({
     onClosed,
   });
   const { answers, setAnswer, flushAll, pause, resume, clearLocal } = autosave;
+
+  // Photos of handwritten pages are stored by their own requests; kept here for "answered".
+  const [photos, setPhotos] = useState<Record<string, AnswerPhotoView[]>>(() =>
+    Object.fromEntries(questions.map((q) => [q.answerId, q.photos])),
+  );
+  const withPhotos = new Set(answerIds.filter((id) => (photos[id]?.length ?? 0) > 0));
 
   // ── Submission ─────────────────────────────────────────────────────────
   const submit = useCallback(
@@ -242,7 +250,9 @@ function Runner({
   };
 
   const [confirmSubmit, setConfirmSubmit] = useState(false);
-  const unanswered = answerIds.filter((id) => !isAnswered(answers[id]?.response ?? null)).length;
+  const unanswered = answerIds.filter(
+    (id) => !isAnswered(answers[id]?.response ?? null) && !withPhotos.has(id),
+  ).length;
   const flagged = answerIds.filter((id) => answers[id]?.flagged).length;
   const local = answers[current.answerId]!;
   const lowTime = remaining !== null && remaining <= 5 * 60_000;
@@ -250,7 +260,13 @@ function Runner({
   const timeText = remaining === null ? "--:--" : formatCountdown(remaining);
 
   const navigator = (
-    <QuestionNavigator answerIds={answerIds} answers={answers} current={index} onSelect={go} />
+    <QuestionNavigator
+      answerIds={answerIds}
+      answers={answers}
+      withPhotos={withPhotos}
+      current={index}
+      onSelect={go}
+    />
   );
 
   return (
@@ -339,6 +355,19 @@ function Runner({
               response={local.response}
               onChange={(response) => setAnswer(current.answerId, { response })}
             />
+            {current.type === "ESSAY" ? (
+              <div className="mt-4 border-t pt-4">
+                <AnswerPhotoUpload
+                  key={current.answerId}
+                  attemptId={attemptId}
+                  answerId={current.answerId}
+                  photos={photos[current.answerId] ?? []}
+                  onPhotosChange={(list) =>
+                    setPhotos((prev) => ({ ...prev, [current.answerId]: list }))
+                  }
+                />
+              </div>
+            ) : null}
           </article>
 
           <div className="flex items-center gap-2">

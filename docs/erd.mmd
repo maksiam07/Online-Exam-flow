@@ -32,6 +32,7 @@ erDiagram
     User ||--o{ Attempt : "takes"
     Attempt ||--o{ Answer : "contains"
     ExamQuestion ||--o{ Answer : "answered by"
+    Answer ||--o{ AnswerPhoto : "photos of paper"
     Attempt ||--o| Result : "produces"
     Attempt ||--o{ ProctorEvent : "logs"
     User |o--o{ AuditLog : "performs"
@@ -205,6 +206,16 @@ erDiagram
         string feedback
         string gradedById FK
         datetime gradedAt
+    }
+    AnswerPhoto {
+        string id PK
+        string answerId FK "written answers only; max 6 per answer"
+        bytes data "re-encoded WebP <= 2000 px, no EXIF; CHECK size <= 2 MB"
+        string mimeType
+        int width
+        int height
+        int sizeBytes
+        datetime createdAt
     }
     Result {
         string id PK

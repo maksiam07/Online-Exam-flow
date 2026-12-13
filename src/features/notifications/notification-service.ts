@@ -9,6 +9,7 @@ import {
   examStartingMessage,
   NOTIFICATION_CTA,
   resultsPublishedMessage,
+  teacherSignedUpMessage,
   type NotificationMessage,
 } from "@/lib/notifications/messages";
 import { isResultReleased } from "@/lib/results/visibility";
@@ -93,6 +94,29 @@ export async function notifyExamAssigned(db: Db, examId: string, now: Date): Pro
       userId: s.id,
       type: "EXAM_ASSIGNED",
       dedupeKey: dedupeKeys.examAssigned(examId, s.id),
+    })),
+  );
+}
+
+/** "New teacher" for every active admin, once a self-registered teacher confirms their email. */
+export async function notifyTeacherSignedUp(db: Db, teacherId: string): Promise<string[]> {
+  const teacher = await db.user.findFirst({
+    where: { id: teacherId, role: { name: "TEACHER" }, emailVerifiedAt: { not: null } },
+    select: { id: true, name: true, email: true },
+  });
+  if (!teacher) return [];
+  const message = teacherSignedUpMessage(teacher);
+  const admins = await db.user.findMany({
+    where: { role: { name: "ADMIN" }, status: "ACTIVE" },
+    select: { id: true },
+  });
+  return createNotifications(
+    db,
+    admins.map((a) => ({
+      ...message,
+      userId: a.id,
+      type: "SYSTEM",
+      dedupeKey: dedupeKeys.teacherSignedUp(teacher.id, a.id),
     })),
   );
 }

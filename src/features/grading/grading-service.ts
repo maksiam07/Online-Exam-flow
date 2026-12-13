@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { lockAttempt } from "@/features/attempts/locks";
 import {
   gradeResponse,
-  isAnsweredResponse,
+  isAnswered,
   outcomeFor,
   penaltyCents,
   summarizeAttempt,
@@ -42,6 +42,7 @@ export async function gradeLocked(tx: Tx, attemptId: string): Promise<AttemptSum
           gradingStatus: true,
           awardedMarks: true,
           examQuestion: { select: { marks: true, snapshot: true } },
+          _count: { select: { photos: true } },
         },
       },
     },
@@ -52,14 +53,17 @@ export async function gradeLocked(tx: Tx, attemptId: string): Promise<AttemptSum
   const items = attempt.answers.map((answer) => {
     const marksCents = marksToCents(answer.examQuestion.marks);
     const response = parseStoredResponse(answer.response);
+    const extras = { photoCount: answer._count.photos };
     let gradingStatus = answer.gradingStatus;
     let awardedCents = answer.awardedMarks === null ? null : marksToCents(answer.awardedMarks);
 
     if (gradingStatus !== "MANUAL") {
-      const grade = gradeResponse(parseQuestionSnapshot(answer.examQuestion.snapshot), response, {
-        marksCents,
-        penaltyCents: penaltyCents(marksCents, percent),
-      });
+      const grade = gradeResponse(
+        parseQuestionSnapshot(answer.examQuestion.snapshot),
+        response,
+        { marksCents, penaltyCents: penaltyCents(marksCents, percent) },
+        extras,
+      );
       if (grade.status !== gradingStatus || grade.awardedCents !== awardedCents) {
         updates.push({
           id: answer.id,
@@ -74,7 +78,7 @@ export async function gradeLocked(tx: Tx, attemptId: string): Promise<AttemptSum
       marksCents,
       awardedCents,
       outcome: outcomeFor({
-        answered: isAnsweredResponse(response),
+        answered: isAnswered(response, extras),
         gradingStatus,
         awardedCents,
         marksCents,

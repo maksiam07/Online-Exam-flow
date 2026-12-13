@@ -53,4 +53,6 @@ export const RATE_LIMITS = {
   downloadsPerUser: { limit: 60, windowSeconds: 10 * 60 },
   // Question pictures are decoded and re-encoded on upload (CPU) and stored in the database.
   imageUploadsPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  // Photos of handwritten answers: a few pages per written question, plus retakes of blurry ones.
+  answerPhotosPerAttempt: { limit: 120, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

@@ -244,6 +244,10 @@ export async function getAttemptForStudent(
           revision: true,
           timeSpentMs: true,
           examQuestion: { select: { marks: true, snapshot: true } },
+          photos: {
+            orderBy: { createdAt: "asc" },
+            select: { id: true, width: true, height: true },
+          },
         },
       },
     },

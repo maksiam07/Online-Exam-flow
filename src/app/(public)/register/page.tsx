@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/forms/form-alert";
 import { AuthCard } from "@/components/layout/auth-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RegisterForm } from "@/features/auth/components/register-form";
+import { listSignupBatches } from "@/features/groups/queries";
 import { getSetting } from "@/features/settings/settings";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -20,14 +21,20 @@ async function RegistrationGate() {
       </FormAlert>
     );
   }
-  return <RegisterForm consoleEmail={(process.env.EMAIL_PROVIDER ?? "console") === "console"} />;
+  const batches = await listSignupBatches();
+  return (
+    <RegisterForm
+      consoleEmail={(process.env.EMAIL_PROVIDER ?? "console") === "console"}
+      batches={batches}
+    />
+  );
 }
 
 export default function RegisterPage() {
   return (
     <AuthCard
-      title="Create your student account"
-      description="Teachers and administrators receive their accounts from the school."
+      title="Create your account"
+      description="Students and teachers sign up here. An administrator gives teachers their classes."
       footer={
         <span>
           Already registered?{" "}

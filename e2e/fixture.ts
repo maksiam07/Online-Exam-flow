@@ -27,15 +27,24 @@ export type FixtureQuestion = {
 /** The exam's first question carries a picture (frozen into the exam only, not the bank). */
 export type FixtureImage = { id: string; stem: string; alt: string };
 
+/** An open exam with one written question, for photos of handwritten answers. */
+export type FixtureWrittenExam = { examId: string; examTitle: string; stem: string };
+
 export type E2EFixture = {
   examId: string;
   examTitle: string;
   questions: FixtureQuestion[];
   image: FixtureImage;
+  written: FixtureWrittenExam;
+  /** A draft exam without questions, where the teacher writes one. */
+  draftExamId: string;
 };
 
 /** Questions the picture-upload test creates; removed again by prepare-db. */
 export const PICTURE_QUESTION_PREFIX = "E2E picture question";
+
+/** Questions the teacher writes inside the draft exam; removed again by prepare-db. */
+export const EXAM_QUESTION_PREFIX = "E2E exam question";
 
 export function readFixture(): E2EFixture {
   return JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as E2EFixture;

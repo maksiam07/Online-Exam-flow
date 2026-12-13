@@ -37,9 +37,9 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
   const facts: [string, number][] = [
     ["Exams created", activity.exams],
     ["Question banks", activity.banks],
-    ["Classes created", activity.groupsCreated],
+    ["Batches created", activity.groupsCreated],
     ["Exam attempts", activity.attempts],
-    ["Class memberships", activity.memberships],
+    ["Batch memberships", activity.memberships],
   ];
 
   return (
@@ -130,10 +130,11 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>Subjects taught</h2>
+                <h2>Classes taught</h2>
               </CardTitle>
               <CardDescription>
-                Teachers build question banks, classes and exams only in these subjects.
+                A teacher can work only after you tick at least one class here; they create exams
+                only for these classes.
               </CardDescription>
             </CardHeader>
             <CardContent>

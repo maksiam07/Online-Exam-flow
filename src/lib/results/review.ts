@@ -1,4 +1,5 @@
-import { isAnsweredResponse, outcomeFor, type GradeOutcome } from "@/lib/domain/grading";
+import { isAnswered, outcomeFor, type GradeOutcome } from "@/lib/domain/grading";
+import { toAnswerPhotoView, type AnswerPhotoView } from "@/lib/images/answer-photo-view";
 import { toQuestionImageView, type QuestionImageView } from "@/lib/images/question-image-view";
 import { marksToCents } from "@/lib/domain/marks";
 import { displayOrder } from "@/lib/exams/option-keys";
@@ -39,6 +40,8 @@ export type ReviewItem = {
   options: ReviewOption[];
   /** Text and numeric answers, as typed. */
   responseText: string | null;
+  /** Photos of handwritten pages (written answers). */
+  photos: AnswerPhotoView[];
   feedback: string | null;
   /** Present only with the answer key. */
   key?: ReviewAnswerKey;
@@ -53,6 +56,8 @@ export type ReviewAnswerRow = {
   /** Decimal string, or null when not graded yet. */
   awardedMarks: string | null;
   feedback: string | null;
+  /** Photos of handwritten pages, oldest first; omitted = none. */
+  photos?: ReadonlyArray<{ id: string; width: number; height: number }>;
 };
 
 export function toReviewItem(
@@ -86,7 +91,7 @@ export function toReviewItem(
     marks,
     awarded: answer.awardedMarks,
     outcome: outcomeFor({
-      answered: isAnsweredResponse(response),
+      answered: isAnswered(response, { photoCount: answer.photos?.length ?? 0 }),
       gradingStatus: answer.gradingStatus,
       awardedCents: answer.awardedMarks === null ? null : marksToCents(answer.awardedMarks),
       marksCents: marksToCents(marks),
@@ -98,6 +103,7 @@ export function toReviewItem(
         : response?.kind === "number"
           ? response.value
           : null,
+    photos: (answer.photos ?? []).map(toAnswerPhotoView),
     feedback: answer.feedback,
   };
   if (access.answerKey) {

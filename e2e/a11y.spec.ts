@@ -10,6 +10,7 @@ const PUBLIC = ["/", "/login", "/register", "/forgot-password"];
 const STUDENT = ["/student", "/student/results", "/notifications", "/profile"];
 const TEACHER = [
   "/teacher",
+  "/teacher/classes",
   "/teacher/banks",
   "/teacher/questions",
   "/teacher/questions/new",

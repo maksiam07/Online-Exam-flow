@@ -15,6 +15,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { processQuestionImage } from "../src/lib/images/question-image";
 import {
   E2E,
+  EXAM_QUESTION_PREFIX,
   FIXTURE_PATH,
   PICTURE_QUESTION_PREFIX,
   type E2EFixture,
@@ -83,11 +84,14 @@ async function prepare() {
     await db.attempt.deleteMany({ where: { examId: { in: oldIds } } });
     await db.exam.deleteMany({ where: { id: { in: oldIds } } });
     await db.notification.deleteMany({ where: { userId: student.id } });
-    // Questions made by the picture-upload test, then pictures nothing uses any more.
+    // Questions made by the picture-upload and exam-question tests, then unused pictures.
     await db.question.deleteMany({
       where: {
         authorId: teacher.id,
-        stem: { startsWith: PICTURE_QUESTION_PREFIX },
+        OR: [
+          { stem: { startsWith: PICTURE_QUESTION_PREFIX } },
+          { stem: { startsWith: EXAM_QUESTION_PREFIX } },
+        ],
         examQuestions: { none: {} },
       },
     });
@@ -169,6 +173,53 @@ async function prepare() {
       },
     });
 
+    // An open exam with one written question (students may add photos of their paper).
+    const essay = await db.question.findFirst({
+      where: {
+        type: "ESSAY",
+        archived: false,
+        bank: { subjectId: subject.id, ownerId: teacher.id },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    if (!essay) throw new Error(`The seed has no ESSAY question in ${E2E.subjectCode}.`);
+    const written = await db.exam.create({
+      data: {
+        subjectId: subject.id,
+        createdById: teacher.id,
+        title: `E2E written ${now.toISOString().slice(0, 16)}`,
+        durationMinutes: 30,
+        startsAt: new Date(now.getTime() + 60_000),
+        endsAt: new Date(now.getTime() + 3 * 60 * 60_000),
+        resultsVisibility: "IMMEDIATE",
+        reviewMode: "FULL",
+        questions: {
+          create: { questionId: essay.id, position: 0, marks: essay.defaultMarks },
+        },
+        assignments: { create: { studentId: student.id, assignedById: teacher.id } },
+      },
+    });
+    const writtenOutcome = await publishExam(db, written.id, now);
+    if (!writtenOutcome.ok) {
+      throw new Error(`Could not publish the written exam: ${writtenOutcome.problems.join(" ")}`);
+    }
+    await db.exam.update({
+      where: { id: written.id },
+      data: { startsAt: new Date(now.getTime() - 60_000) },
+    });
+
+    // A draft without questions: the teacher writes one inside it.
+    const draft = await db.exam.create({
+      data: {
+        subjectId: subject.id,
+        createdById: teacher.id,
+        title: `E2E draft ${now.toISOString().slice(0, 16)}`,
+        durationMinutes: 20,
+        startsAt: new Date(now.getTime() + 24 * 60 * 60_000),
+        endsAt: new Date(now.getTime() + 48 * 60 * 60_000),
+      },
+    });
+
     const questions: FixtureQuestion[] = picked.map((q) => ({
       type: q.type as FixtureQuestion["type"],
       stem: q.stem,
@@ -180,6 +231,8 @@ async function prepare() {
       examTitle: exam.title,
       questions,
       image: { id: picture.id, stem: picked[0]!.stem, alt: PICTURE_ALT },
+      written: { examId: written.id, examTitle: written.title, stem: essay.stem },
+      draftExamId: draft.id,
     };
     writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2));
   } finally {

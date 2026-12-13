@@ -10,7 +10,7 @@ import { getGroupForManage } from "@/features/groups/queries";
 import { listAllSubjectsForForms } from "@/features/admin/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Class" };
+export const metadata: Metadata = { title: "Batch" };
 
 export default async function AdminGroupPage({ params }: PageProps<"/admin/groups/[groupId]">) {
   const user = await requireRole("ADMIN");

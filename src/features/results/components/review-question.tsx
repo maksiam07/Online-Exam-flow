@@ -1,5 +1,6 @@
 import { CheckIcon, CircleIcon, MessageSquareTextIcon, SquareIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { AnswerPhotos } from "@/components/answer-photos";
 import { QuestionImage } from "@/components/question-image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { QUESTION_TYPE_LABEL } from "@/lib/questions/constants";
@@ -129,9 +130,13 @@ export function ReviewQuestion({
             </p>
             {item.responseText ? (
               <p className="break-words whitespace-pre-wrap">{item.responseText}</p>
-            ) : (
+            ) : item.photos.length === 0 ? (
               <p className="text-muted-foreground italic">Not answered</p>
-            )}
+            ) : null}
+            <AnswerPhotos
+              photos={item.photos}
+              owner={perspective === "student" ? "your" : "the student's"}
+            />
           </div>
         )}
 
