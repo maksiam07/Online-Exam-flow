@@ -38,6 +38,8 @@ export type E2EFixture = {
   written: FixtureWrittenExam;
   /** A draft exam without questions, where the teacher writes one. */
   draftExamId: string;
+  /** An open exam nobody is invited to yet: the teacher invites the E2E student during a test. */
+  invite: { examId: string; examTitle: string };
 };
 
 /** Questions the picture-upload test creates; removed again by prepare-db. */

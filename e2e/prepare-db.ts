@@ -220,6 +220,29 @@ async function prepare() {
       },
     });
 
+    // An open exam with no invitations: a test invites the E2E student and checks the bell.
+    const inviteExam = await db.exam.create({
+      data: {
+        subjectId: subject.id,
+        createdById: teacher.id,
+        title: `E2E invite ${now.toISOString().slice(0, 16)}`,
+        durationMinutes: 20,
+        startsAt: new Date(now.getTime() + 60_000),
+        endsAt: new Date(now.getTime() + 3 * 60 * 60_000),
+        questions: {
+          create: { questionId: picked[0]!.id, position: 0, marks: picked[0]!.defaultMarks },
+        },
+      },
+    });
+    const inviteOutcome = await publishExam(db, inviteExam.id, now);
+    if (!inviteOutcome.ok) {
+      throw new Error(`Could not publish the invite exam: ${inviteOutcome.problems.join(" ")}`);
+    }
+    await db.exam.update({
+      where: { id: inviteExam.id },
+      data: { startsAt: new Date(now.getTime() - 60_000) },
+    });
+
     const questions: FixtureQuestion[] = picked.map((q) => ({
       type: q.type as FixtureQuestion["type"],
       stem: q.stem,
@@ -233,6 +256,7 @@ async function prepare() {
       image: { id: picture.id, stem: picked[0]!.stem, alt: PICTURE_ALT },
       written: { examId: written.id, examTitle: written.title, stem: essay.stem },
       draftExamId: draft.id,
+      invite: { examId: inviteExam.id, examTitle: inviteExam.title },
     };
     writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2));
   } finally {

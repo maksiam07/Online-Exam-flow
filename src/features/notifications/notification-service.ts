@@ -98,6 +98,50 @@ export async function notifyExamAssigned(db: Db, examId: string, now: Date): Pro
   );
 }
 
+/**
+ * "New exam" for one student who was not reachable when the exam was assigned: someone who
+ * picked an already invited batch at sign-up and has just confirmed their email.
+ */
+export async function notifyStudentOfOpenExams(
+  db: Db,
+  studentId: string,
+  now: Date,
+): Promise<string[]> {
+  const student = await db.user.findFirst({
+    where: {
+      id: studentId,
+      role: { name: "STUDENT" },
+      status: "ACTIVE",
+      emailVerifiedAt: { not: null },
+    },
+    select: { id: true },
+  });
+  if (!student) return [];
+  const exams = await db.exam.findMany({
+    where: {
+      status: "PUBLISHED",
+      endsAt: { gt: now },
+      assignments: {
+        some: {
+          OR: [{ studentId }, { group: { members: { some: { studentId } } } }],
+        },
+      },
+    },
+    select: EXAM_INFO,
+  });
+  if (exams.length === 0) return [];
+  const timeZone = await getSetting("app.timezone");
+  return createNotifications(
+    db,
+    exams.map((exam) => ({
+      ...examAssignedMessage({ ...exam, subjectCode: exam.subject.code }, now, timeZone),
+      userId: student.id,
+      type: "EXAM_ASSIGNED",
+      dedupeKey: dedupeKeys.examAssigned(exam.id, student.id),
+    })),
+  );
+}
+
 /** "New teacher" for every active admin, once a self-registered teacher confirms their email. */
 export async function notifyTeacherSignedUp(db: Db, teacherId: string): Promise<string[]> {
   const teacher = await db.user.findFirst({

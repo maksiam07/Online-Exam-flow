@@ -242,7 +242,7 @@ export function AssignPanel({ examId, data }: { examId: string; data: Data }) {
   );
 }
 
-/** Students of the batches the teacher can see, ticked one by one. */
+/** Every active student (with their batches, if any), ticked one by one. */
 function StudentPicker({
   students,
   selected,
@@ -277,7 +277,7 @@ function StudentPicker({
       <CardContent className="flex flex-col gap-3">
         {students.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No students to pick: batches are empty or everyone is already invited.
+            No students to pick: nobody has signed up yet or everyone is already invited.
           </p>
         ) : (
           <>
@@ -310,7 +310,9 @@ function StudentPicker({
                         {s.email}
                       </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">{s.batches.join(", ")}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {s.batches.length > 0 ? s.batches.join(", ") : "No batch"}
+                    </span>
                   </label>
                 ))
               )}

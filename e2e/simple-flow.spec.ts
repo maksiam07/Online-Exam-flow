@@ -131,6 +131,55 @@ test.describe("teacher marks it", () => {
   });
 });
 
+test("an invited student sees the notification and the exam without reloading", async ({
+  browser,
+}) => {
+  const { invite } = readFixture();
+  const student = await browser.newContext({ storageState: AUTH_FILE.student });
+  const teacher = await browser.newContext({ storageState: AUTH_FILE.teacher });
+  try {
+    const home = await student.newPage();
+    await home.goto("/student");
+    // The header bell (the sidebar has a plain "Notifications" link too).
+    const bell = home.locator('a[href="/notifications"][aria-label]');
+    const before = Number((await bell.getAttribute("aria-label"))?.match(/(\d+) unread/)?.[1] ?? 0);
+    await expect(home.getByRole("link", { name: invite.examTitle })).toBeHidden();
+
+    // The teacher finds the student (who is in no batch) in the picker and invites them.
+    const assign = await teacher.newPage();
+    await assign.goto(`/teacher/exams/${invite.examId}/assign`);
+    await assign.getByLabel("Search students by name, email or batch").fill(E2E.studentEmail);
+    const box = assign.getByRole("checkbox", { name: new RegExp(E2E.studentEmail) });
+    await expect(box).toHaveAccessibleName(/No batch/);
+    await box.check();
+    await assign.getByRole("button", { name: /Invite 1 selected student/ }).click();
+    await expect(assign.getByText(/Invited 1 student/)).toBeVisible();
+
+    // The open student page notices it by itself (here: when the tab becomes visible again).
+    await expect
+      .poll(
+        async () => {
+          await home.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+          return bell.getAttribute("aria-label");
+        },
+        { timeout: 30_000, intervals: [1_000] },
+      )
+      .toBe(`Notifications, ${before + 1} unread`);
+    await expect(home.getByRole("link", { name: invite.examTitle })).toBeVisible({
+      timeout: 15_000,
+    });
+  } finally {
+    await student.close();
+    await teacher.close();
+  }
+});
+
+test("the unread count needs a signed-in user", async ({ playwright, baseURL }) => {
+  const anonymous = await playwright.request.newContext({ baseURL });
+  expect((await anonymous.get("/api/notifications/unread")).status()).toBe(401);
+  await anonymous.dispose();
+});
+
 test("signed-out visitors cannot load answer photos", async ({ playwright, baseURL }) => {
   expect(photoSrc).not.toBe("");
   const anonymous = await playwright.request.newContext({ baseURL });

@@ -321,7 +321,7 @@ export async function getExamAssignments(user: CurrentUser, examId: string, now:
     },
   });
   if (!exam) return null;
-  const [assignments, groups, assignedStudents, members] = await Promise.all([
+  const [assignments, groups, assignedStudents, students] = await Promise.all([
     db.examAssignment.findMany({
       where: { examId },
       orderBy: { assignedAt: "asc" },
@@ -340,36 +340,35 @@ export async function getExamAssignments(user: CurrentUser, examId: string, now:
       select: { id: true, name: true, code: true, _count: { select: { members: true } } },
     }),
     countAssignedStudents(examId),
-    db.groupMember.findMany({
-      where: { group: assignableGroupsWhere(), student: { status: "ACTIVE" } },
-      orderBy: [{ student: { name: "asc" } }, { group: { code: "asc" } }],
+    // Every active student, also those not in a batch yet (they can still be invited).
+    db.user.findMany({
+      where: { role: { name: "STUDENT" }, status: "ACTIVE" },
+      orderBy: { name: "asc" },
       take: PICKER_LIMIT,
       select: {
-        student: { select: { id: true, name: true, email: true } },
-        group: { select: { code: true } },
+        id: true,
+        name: true,
+        email: true,
+        groupMemberships: { select: { group: { select: { code: true } } } },
       },
     }),
   ]);
   const assignedGroupIds = new Set(assignments.map((a) => a.group?.id).filter(Boolean));
   const directlyAssigned = new Set(assignments.map((a) => a.student?.id).filter(Boolean));
   // One row per student with every batch they are in, for the "pick students" list.
-  const students = new Map<
-    string,
-    { id: string; name: string; email: string; batches: string[] }
-  >();
-  for (const { student, group } of members) {
-    if (directlyAssigned.has(student.id)) continue;
-    const row = students.get(student.id) ?? { ...student, batches: [] };
-    row.batches.push(group.code);
-    students.set(student.id, row);
-  }
+  const pickableStudents = students
+    .filter((s) => !directlyAssigned.has(s.id))
+    .map(({ groupMemberships, ...s }) => ({
+      ...s,
+      batches: groupMemberships.map((m) => m.group.code).sort(),
+    }));
   return {
     exam,
     phase: examPhase(exam, now),
     permissions: examPermissions(exam, exam._count.attempts, now),
     assignments,
     availableGroups: groups.filter((g) => !assignedGroupIds.has(g.id)),
-    pickableStudents: [...students.values()],
+    pickableStudents,
     assignedStudents,
   };
 }

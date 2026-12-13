@@ -11,7 +11,10 @@ import { getEnv } from "@/lib/env";
 import { safeCallbackPath } from "@/lib/rbac/access";
 import { authorizeRequest, getCurrentUser } from "@/lib/rbac/guards";
 import { ROLE_HOME, requiredRoleForPath, type RoleName } from "@/lib/rbac/permissions";
-import { notifyTeacherSignedUp } from "@/features/notifications/notification-service";
+import {
+  notifyStudentOfOpenExams,
+  notifyTeacherSignedUp,
+} from "@/features/notifications/notification-service";
 import { notifyAfterResponse } from "@/features/notifications/queue";
 import {
   failure,
@@ -246,6 +249,10 @@ export async function verifyEmailAction(rawToken: string): Promise<ActionResult>
   });
   // A self-registered teacher waits for classes: tell the admins (no-op for anyone else).
   notifyAfterResponse("teacher signed up", () => notifyTeacherSignedUp(db, result.userId));
+  // A student whose batch was invited before they confirmed gets those exams now.
+  notifyAfterResponse("open exams for a new student", (now) =>
+    notifyStudentOfOpenExams(db, result.userId, now),
+  );
   return success(null, "Your email is confirmed. You can sign in now.");
 }
 
