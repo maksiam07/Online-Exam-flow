@@ -286,10 +286,14 @@ export async function getExamResults(user: CurrentUser, examId: string, now: Dat
     result: a.result ? resultView(a.result) : null,
   }));
 
-  // Class figures use each student's best finished attempt.
+  // Class figures use each student's best fully marked attempt. A student whose attempts all
+  // still wait for the teacher is counted as waiting, not as 0%.
+  const finished = new Set<string>();
   const best = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     if (!row.result) continue;
+    finished.add(row.student.id);
+    if (row.result.status !== "FINAL") continue;
     const current = best.get(row.student.id);
     if (!current?.result || Number(row.result.percentage) > Number(current.result.percentage)) {
       best.set(row.student.id, row);
@@ -318,7 +322,8 @@ export async function getExamResults(user: CurrentUser, examId: string, now: Dat
     summary: {
       attempts: rows.length,
       inProgress: rows.filter((r) => r.status === "IN_PROGRESS").length,
-      studentsFinished: bestRows.length,
+      studentsFinished: finished.size,
+      waitingForMarking: finished.size - bestRows.length,
       averagePercent: average === null ? null : Math.round(average * 10) / 10,
       passRate:
         bestRows.length === 0

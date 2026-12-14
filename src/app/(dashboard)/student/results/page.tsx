@@ -17,6 +17,7 @@ import {
 import { PassBadge } from "@/features/results/components/result-badges";
 import { listStudentResults, type StudentResultRow } from "@/features/results/queries";
 import { requireRole } from "@/lib/rbac/guards";
+import { provisionalScoreText } from "@/lib/results/outcome";
 
 export const metadata: Metadata = { title: "My results" };
 
@@ -94,7 +95,11 @@ export default async function StudentResultsPage() {
                   )}
                 </TableCell>
                 <TableCell>
-                  {row.result ? (
+                  {row.result?.status === "PROVISIONAL" ? (
+                    <span className="text-muted-foreground tabular-nums">
+                      {provisionalScoreText(row.result.score, row.result.maxScore)}
+                    </span>
+                  ) : row.result ? (
                     <span className="tabular-nums">
                       <span className="font-medium">
                         {row.result.score} / {row.result.maxScore}

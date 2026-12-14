@@ -142,7 +142,8 @@ page still works by URL and nothing was deleted.
 4. The teacher invites whole **batches** or picks students (search by name, email or batch);
    invited students get an in-app and email notification.
 5. Students choose their batch at sign-up, see the exam with its details, take it, and see the
-   automatically graded result (provisional until written answers are marked).
+   automatically graded result ("Waiting for marking" until written answers are marked; never a
+   misleading 0 or fail).
 
 Photos of handwritten answers (`AnswerPhoto`) are uploaded one request per photo while the
 attempt accepts saves (row lock, owner and deadline checks), re-encoded on the server, and served
@@ -161,7 +162,7 @@ append-only audit log. The OWASP Top 10 mapping and the Phase 7 findings are in
 
 | Level                  | Tool                                | Scope                                                                                                                                 | Result             |
 | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (51 files) | 607 passing        |
+| Unit                   | Vitest                              | Pure modules: grading, decimals, timing, shuffling, analytics, visibility, access rules, validation, exports, PDF, retries (52 files) | 612 passing        |
 | End-to-end             | Playwright                          | Exam (autosave, resume, submit, result, PDF); results, analytics, CSV; access, CSRF; pictures; simple flow with answer photos         | 58 passing         |
 | Accessibility          | axe-core (WCAG 2.1 AA)              | 24 pages across all roles plus the exam flow pages; phone width                                                                       | 0 serious/critical |
 | Static                 | TypeScript strict, ESLint, Prettier | Whole code base                                                                                                                       | clean              |

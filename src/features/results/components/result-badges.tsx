@@ -1,6 +1,7 @@
 import { CheckIcon, CircleDashedIcon, ClockIcon, MinusIcon, XIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { GradeOutcome } from "@/lib/domain/grading";
+import { OUTCOME_LABEL, resultOutcome } from "@/lib/results/outcome";
 import { cn } from "@/lib/utils";
 
 const OUTCOME: Record<GradeOutcome, { label: string; className: string; icon: typeof CheckIcon }> =
@@ -47,22 +48,26 @@ export function OutcomeBadge({
   );
 }
 
+/** Pass or fail; while the teacher is still marking, "Waiting for marking" instead of a fail. */
 export function PassBadge({ passed, provisional }: { passed: boolean; provisional?: boolean }) {
+  const outcome = resultOutcome({ passed, status: provisional ? "PROVISIONAL" : "FINAL" });
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge
-        variant="outline"
-        className={
-          passed
-            ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300"
-            : "border-red-600/30 bg-red-600/10 text-red-800 dark:text-red-300"
-        }
-      >
-        {passed ? "Passed" : "Not passed"}
-      </Badge>
+      {outcome === "WAITING" ? null : (
+        <Badge
+          variant="outline"
+          className={
+            passed
+              ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300"
+              : "border-red-600/30 bg-red-600/10 text-red-800 dark:text-red-300"
+          }
+        >
+          {OUTCOME_LABEL[outcome]}
+        </Badge>
+      )}
       {provisional ? (
-        <Badge variant="outline" className="border-dashed text-muted-foreground">
-          Provisional
+        <Badge variant="outline" className={OUTCOME.PENDING.className}>
+          <ClockIcon aria-hidden /> {OUTCOME_LABEL.WAITING}
         </Badge>
       ) : null}
     </span>

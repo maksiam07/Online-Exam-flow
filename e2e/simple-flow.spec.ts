@@ -111,7 +111,10 @@ test.describe("student", () => {
       .first()
       .click();
     await expect(page).toHaveURL(/\/student\/results\//);
-    await expect(page.getByText("Provisional").first()).toBeVisible();
+    // Nothing is marked yet: no "0" and no "Not passed", just the wait.
+    await expect(page.getByText("Waiting for marking").first()).toBeVisible();
+    await expect(page.getByText("Not marked yet").first()).toBeVisible();
+    await expect(page.getByText("Not passed")).toBeHidden();
     await expect(page.getByRole("button", { name: /Page 1 of your written answer/ })).toBeVisible();
     await expectNoSeriousA11yViolations(page, "result with photos");
   });
@@ -128,6 +131,13 @@ test.describe("teacher marks it", () => {
     ).toBeVisible();
     await expectNoSeriousA11yViolations(page, "grading with photos");
     expect((await page.request.get(photoSrc)).status()).toBe(200);
+
+    // Before marking, the results page shows the wait instead of 0 and "Not passed".
+    await page.goto(`/teacher/exams/${written.examId}/results`);
+    await expect(page.getByText("Not marked yet")).toBeVisible();
+    await expect(page.getByText("Waiting for marking", { exact: true })).toBeVisible();
+    await expect(page.getByText("Not passed")).toBeHidden();
+    await expect(page.getByText("Marked students only; 1 waiting for marking")).toBeVisible();
   });
 });
 

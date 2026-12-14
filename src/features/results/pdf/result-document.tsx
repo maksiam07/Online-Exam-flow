@@ -2,6 +2,7 @@ import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { APP_NAME } from "@/lib/config";
 import type { GradeOutcome } from "@/lib/domain/grading";
+import { OUTCOME_LABEL, provisionalScoreText, resultOutcome } from "@/lib/results/outcome";
 import { pdfSafe, truncate } from "@/lib/results/pdf-text";
 
 /** Everything the result slip shows. Built by the route from an allow-listed view. */
@@ -104,7 +105,10 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function ResultDocument({ slip }: { slip: ResultSlip }) {
-  const outcome = slip.provisional ? "Provisional" : slip.passed ? "Passed" : "Not passed";
+  const outcome =
+    OUTCOME_LABEL[
+      resultOutcome({ passed: slip.passed, status: slip.provisional ? "PROVISIONAL" : "FINAL" })
+    ];
   return (
     <Document title={pdfSafe(`${slip.examTitle} — ${slip.studentName}`)} author={APP_NAME}>
       <Page size="A4" style={styles.page}>
@@ -124,9 +128,11 @@ function ResultDocument({ slip }: { slip: ResultSlip }) {
 
         <View style={styles.scoreBox}>
           <View>
-            <Text style={styles.label}>Score</Text>
+            <Text style={styles.label}>{slip.provisional ? "Score so far" : "Score"}</Text>
             <Text style={styles.score}>
-              {slip.score} / {slip.maxScore} ({slip.percentage}%)
+              {slip.provisional
+                ? provisionalScoreText(slip.score, slip.maxScore)
+                : `${slip.score} / ${slip.maxScore} (${slip.percentage}%)`}
             </Text>
           </View>
           <View>

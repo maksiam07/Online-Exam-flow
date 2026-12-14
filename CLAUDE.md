@@ -56,6 +56,7 @@ the ERD source is `docs/erd.mmd`.
   Finalising an attempt grades it afterwards, never inside the closing transaction.
 - Results: release and review rules are `src/lib/results/visibility.ts`; students only get
   `toReviewItem` (`src/lib/results/review.ts`), which adds the answer key only when allowed.
+  A PROVISIONAL result reads "Waiting for marking", never 0 or a fail (`src/lib/results/outcome.ts`).
 - The seed simulates finished attempts for the closed diagnostic (`prisma/seed-attempts.ts`).
 - Analytics: pure statistics in `src/lib/domain/analytics.ts`; loading in
   `src/features/analytics/queries.ts` (best attempt per student). Read access to results and

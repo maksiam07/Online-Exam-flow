@@ -20,6 +20,7 @@ import { getStudentExamLobby } from "@/features/attempts/queries";
 import { ExamPhaseBadge } from "@/features/exams/components/exam-phase-badge";
 import { getLobbyScores, type ResultView } from "@/features/results/queries";
 import { requireRole } from "@/lib/rbac/guards";
+import { provisionalScoreText } from "@/lib/results/outcome";
 import { firstParam } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Exam" };
@@ -51,15 +52,14 @@ function AttemptResultCell({
       href={`/student/results/${attemptId}`}
       className="tabular-nums underline-offset-4 hover:underline"
     >
-      {result ? (
-        <>
-          <span className="font-medium">
-            {result.score} / {result.maxScore}
-          </span>
-          {result.status === "PROVISIONAL" ? (
-            <span className="text-muted-foreground"> (provisional)</span>
-          ) : null}
-        </>
+      {result?.status === "PROVISIONAL" ? (
+        <span className="text-muted-foreground">
+          {provisionalScoreText(result.score, result.maxScore)}
+        </span>
+      ) : result ? (
+        <span className="font-medium">
+          {result.score} / {result.maxScore}
+        </span>
       ) : (
         <span className="text-muted-foreground">Not released yet</span>
       )}

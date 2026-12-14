@@ -26,6 +26,7 @@ import { PassBadge } from "./result-badges";
 import { ResultsReleaseControls } from "./results-release-controls";
 import type { ExamResults } from "../queries";
 import { RESULTS_VISIBILITY_LABEL } from "@/lib/exams/constants";
+import { provisionalScoreText } from "@/lib/results/outcome";
 
 const STATUS: Record<ExamResults["rows"][number]["status"], string> = {
   IN_PROGRESS: "In progress",
@@ -127,7 +128,11 @@ export function ExamResultsView({
         <StatCard
           label="Average score"
           value={summary.averagePercent === null ? "—" : `${summary.averagePercent}%`}
-          hint="Best attempt per student"
+          hint={
+            summary.waitingForMarking > 0
+              ? `Marked students only; ${summary.waitingForMarking} waiting for marking`
+              : "Best attempt per student"
+          }
         />
         <StatCard
           label="Pass rate"
@@ -206,7 +211,11 @@ export function ExamResultsView({
                   )}
                 </TableCell>
                 <TableCell className="tabular-nums">
-                  {row.result ? (
+                  {row.result?.status === "PROVISIONAL" ? (
+                    <span className="text-muted-foreground">
+                      {provisionalScoreText(row.result.score, row.result.maxScore)}
+                    </span>
+                  ) : row.result ? (
                     <>
                       <span className="font-medium">
                         {row.result.score} / {row.result.maxScore}

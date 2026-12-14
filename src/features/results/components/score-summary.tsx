@@ -17,13 +17,20 @@ export function ScoreSummary({
     <Card>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">Score</p>
-          <p className="mt-1 text-4xl font-semibold tabular-nums">
-            {result.score}
-            <span className="text-xl font-normal text-muted-foreground"> / {result.maxScore}</span>
-          </p>
+          <p className="text-sm text-muted-foreground">{provisional ? "Score so far" : "Score"}</p>
+          {provisional && Number(result.score) === 0 ? (
+            <p className="mt-1 text-2xl font-semibold">Not marked yet</p>
+          ) : (
+            <p className="mt-1 text-4xl font-semibold tabular-nums">
+              {result.score}
+              <span className="text-xl font-normal text-muted-foreground">
+                {" "}
+                / {result.maxScore}
+              </span>
+            </p>
+          )}
           <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {result.percentage}% · pass mark {passMarks}
+            {provisional ? "Pass mark" : `${result.percentage}% · pass mark`} {passMarks}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">

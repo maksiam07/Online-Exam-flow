@@ -3,12 +3,14 @@ import { getSetting } from "@/features/settings/settings";
 import { formatSortable } from "@/lib/datetime-zone";
 import { tablesToXlsx, tableToCsv, type ExportSheet } from "@/lib/export/table";
 import { authorizeRequest } from "@/lib/rbac/guards";
+import { resultOutcome } from "@/lib/results/outcome";
 import { limitDownloads } from "@/lib/server/rate-limit";
 import { audit } from "@/lib/server/audit";
 import { clientIpFrom, userAgentFrom } from "@/lib/server/client-ip";
 import { attachmentHeaders, authErrorStatus, jsonError, todayStamp } from "@/lib/server/http";
 
 const STATUS = { IN_PROGRESS: "in progress", SUBMITTED: "submitted", EXPIRED: "time ran out" };
+const EXPORT_OUTCOME = { PASSED: "pass", NOT_PASSED: "fail", WAITING: "waiting for marking" };
 
 /** GET ?format=csv|xlsx — every attempt of the exam with its score (teacher: own exams; admin: all). */
 export async function GET(
@@ -62,7 +64,7 @@ export async function GET(
       score: row.result ? Number(row.result.score) : null,
       max: row.result ? Number(row.result.maxScore) : null,
       percentage: row.result ? Number(row.result.percentage) : null,
-      outcome: row.result ? (row.result.passed ? "pass" : "fail") : "",
+      outcome: row.result ? EXPORT_OUTCOME[resultOutcome(row.result)] : "",
       final: row.result ? row.result.status === "FINAL" : null,
       correct: row.result?.correctCount ?? null,
       incorrect: row.result?.incorrectCount ?? null,
