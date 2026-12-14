@@ -102,8 +102,8 @@ the ERD source is `docs/erd.mmd`.
   (`src/lib/questions/image-access.ts`): students only for questions in their own attempts.
   Publishing freezes the picture into the snapshot and `ExamQuestion.imageId`; the daily job
   deletes unused pictures after a day. A picture always needs `imageAlt` (CHECK + Zod).
-- Simple flow (Phase 11): menus (`nav-config.ts`) show only classes, exams, grading and results;
-  hidden pages still exist by URL. UI words: "class" = `Subject`, "batch" = `Group`. Teachers sign
+- Simple flow (Phase 11): menus (`nav-config.ts`) show only classes, exams, grading, results and
+  admin Settings; hidden pages still exist by URL. UI words: "class" = `Subject`, "batch" = `Group`. Teachers sign
   up themselves but see no batch or student until an admin gives them a class
   (`src/features/classes/queries.ts`); students pick a batch at sign-up. Exam questions are
   written inside the exam (`saveExamQuestionAction`, private "Exam questions" bank).

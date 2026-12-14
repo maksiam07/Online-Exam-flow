@@ -165,6 +165,16 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/admin\/subjects\/.+/);
     await expect(page.getByRole("textbox", { name: "Code", exact: true })).toHaveValue("CSE-201");
   });
+
+  test("finds Settings (time zone) in the menu", async ({ page }) => {
+    await page.goto("/admin");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
+    await expect(page.getByLabel("System time zone")).toBeVisible();
+  });
 });
 
 test("an invited student sees the notification and the exam without reloading", async ({
