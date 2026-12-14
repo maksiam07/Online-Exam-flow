@@ -1,6 +1,9 @@
 "use server";
 
-import { notifyResultsPublished } from "@/features/notifications/notification-service";
+import {
+  notifyResultMarked,
+  notifyResultsPublished,
+} from "@/features/notifications/notification-service";
 import { notifyAfterResponse } from "@/features/notifications/queue";
 import { setManualGrade } from "@/features/grading/grading-service";
 import { centsToMarks, marksToCents } from "@/lib/domain/marks";
@@ -64,6 +67,10 @@ export async function gradeAnswerAction(
     marks: parsed.data.marks,
     previous: outcome.previous,
   });
+  if (outcome.summary.status === "FINAL") {
+    const attemptId = outcome.attemptId;
+    notifyAfterResponse("result marked", (at) => notifyResultMarked(db, attemptId, at));
+  }
   return success(
     {
       score: centsToMarks(outcome.summary.scoreCents),

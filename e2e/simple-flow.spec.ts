@@ -101,6 +101,16 @@ test.describe("student", () => {
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("image/webp");
 
+    // On a phone the runner fits the screen: nothing scrolls sideways or is cut off.
+    await page.setViewportSize({ width: 375, height: 812 });
+    const reviewButton = page.getByRole("button", { name: /Review and submit/ });
+    await reviewButton.scrollIntoViewIfNeeded();
+    await expect(reviewButton).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
     await page.getByRole("button", { name: "Submit", exact: true }).click();
     await page.getByRole("button", { name: "Submit now" }).click();
     await expect(page).toHaveURL(/\/student\/exams\/.+\?submitted=/, { timeout: 30_000 });
@@ -138,6 +148,22 @@ test.describe("teacher marks it", () => {
     await expect(page.getByText("Waiting for marking", { exact: true })).toBeVisible();
     await expect(page.getByText("Not passed")).toBeHidden();
     await expect(page.getByText("Marked students only; 1 waiting for marking")).toBeVisible();
+  });
+});
+
+test.describe("admin", () => {
+  test.use({ storageState: AUTH_FILE.admin });
+
+  test("form labels stay unique after moving between pages", async ({ page }) => {
+    // The list page (with its "New class" form) stays hidden in the DOM after a client-side
+    // navigation; the detail form must not reuse its field ids.
+    await page.goto("/admin/subjects");
+    await page
+      .getByRole("link", { name: /CSE-201/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/admin\/subjects\/.+/);
+    await expect(page.getByRole("textbox", { name: "Code", exact: true })).toHaveValue("CSE-201");
   });
 });
 

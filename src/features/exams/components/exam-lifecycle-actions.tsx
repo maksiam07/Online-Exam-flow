@@ -119,7 +119,7 @@ export function ExamLifecycleActions({
         open={confirm === "publish"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title={`Publish “${title}”?`}
-        description="Questions are frozen at this moment: later edits in the question bank will not change this exam. Assigned students will see it on their dashboard. You can unpublish until the first student starts."
+        description="Questions are frozen at this moment: later edits elsewhere will not change this exam. Assigned students will see it on their dashboard. You can unpublish until the first student starts."
         confirmLabel="Publish exam"
         onConfirm={() => run(() => publishExamAction(examId))}
       />

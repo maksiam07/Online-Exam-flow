@@ -44,7 +44,7 @@ export default async function AdminSubjectsPage() {
                 <TableHead className="text-right">Teachers</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Exams</TableHead>
                 <TableHead className="hidden text-right md:table-cell">Banks</TableHead>
-                <TableHead className="hidden text-right md:table-cell">Classes</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Batches</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

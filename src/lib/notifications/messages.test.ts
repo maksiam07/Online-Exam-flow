@@ -4,6 +4,7 @@ import {
   dedupeKeys,
   examAssignedMessage,
   examStartingMessage,
+  resultMarkedMessage,
   resultsPublishedMessage,
   startsWithin,
   teacherSignedUpMessage,
@@ -50,6 +51,15 @@ describe("notification messages", () => {
     expect(dedupeKeys.examStarting("e1", "u1")).not.toBe(dedupeKeys.examAssigned("e1", "u1"));
     expect(dedupeKeys.resultsPublished("e1", "u2")).toBe("result-published:e1:u2");
     expect(dedupeKeys.teacherSignedUp("t1", "a1")).toBe("teacher-signup:t1:a1");
+    expect(dedupeKeys.resultMarked("a9")).toBe("result-marked:a9");
+  });
+
+  it("tells a student their written answers are marked", () => {
+    expect(resultMarkedMessage(exam, "a9")).toEqual({
+      title: "Marked: SQL quiz",
+      body: "Your teacher finished marking SQL quiz (CSE301). Your final result is ready to view.",
+      link: "/student/results/a9",
+    });
   });
 
   it("asks admins to give a new teacher their classes", () => {

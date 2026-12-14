@@ -13,7 +13,11 @@ import {
 import { getSubjectDetail } from "@/features/admin/queries";
 import { requireRole } from "@/lib/rbac/guards";
 
-export const metadata: Metadata = { title: "Subject" };
+export const metadata: Metadata = { title: "Class" };
+
+function count(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
 
 export default async function AdminSubjectPage({
   params,
@@ -34,12 +38,13 @@ export default async function AdminSubjectPage({
               href="/admin/subjects"
               className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
             >
-              <ArrowLeftIcon className="size-3.5" aria-hidden /> Subjects
+              <ArrowLeftIcon className="size-3.5" aria-hidden /> Classes
             </Link>
             {subject.archived ? <Badge variant="outline">Archived</Badge> : null}
             <span>
-              {subject._count.exams} exams · {subject._count.questionBanks} question banks ·{" "}
-              {subject._count.groups} batches
+              {count(subject._count.exams, "exam")} ·{" "}
+              {count(subject._count.questionBanks, "question bank")} ·{" "}
+              {count(subject._count.groups, "batch", "batches")}
             </span>
           </span>
         }

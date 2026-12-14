@@ -52,7 +52,7 @@ export default async function GradingPage({ searchParams }: PageProps<"/teacher/
     <>
       <PageHeader
         title="Grading"
-        description="Answers waiting for your marks, oldest submission first. Results stay provisional until every answer is graded."
+        description="Answers waiting for your marks, oldest submission first. Results show “Waiting for marking” until every answer is marked."
       />
 
       {queue.exams.length > 1 || examId ? (

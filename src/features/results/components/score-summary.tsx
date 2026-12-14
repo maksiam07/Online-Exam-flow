@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { breakdownText, type OutcomeCounts } from "@/lib/results/outcome";
 import type { ResultView } from "../queries";
 import { PassBadge } from "./result-badges";
 
@@ -6,11 +7,12 @@ import { PassBadge } from "./result-badges";
 export function ScoreSummary({
   result,
   passMarks,
-  answeredBreakdown = true,
+  counts,
 }: {
   result: ResultView;
   passMarks: string;
-  answeredBreakdown?: boolean;
+  /** Every question's outcome; without it only the stored correct/incorrect/unanswered counts. */
+  counts?: OutcomeCounts | null;
 }) {
   const provisional = result.status === "PROVISIONAL";
   return (
@@ -35,12 +37,11 @@ export function ScoreSummary({
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           <PassBadge passed={result.passed} provisional={provisional} />
-          {answeredBreakdown ? (
-            <p className="text-sm text-muted-foreground">
-              {result.correctCount} correct · {result.incorrectCount} incorrect ·{" "}
-              {result.unansweredCount} not answered
-            </p>
-          ) : null}
+          <p className="text-sm text-muted-foreground">
+            {counts
+              ? breakdownText(counts)
+              : `${result.correctCount} correct · ${result.incorrectCount} incorrect · ${result.unansweredCount} not answered`}
+          </p>
           {provisional ? (
             <p className="max-w-xs text-xs text-muted-foreground sm:text-right">
               Some answers are still being graded by the teacher; the score may go up.

@@ -2,7 +2,13 @@ import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { APP_NAME } from "@/lib/config";
 import type { GradeOutcome } from "@/lib/domain/grading";
-import { OUTCOME_LABEL, provisionalScoreText, resultOutcome } from "@/lib/results/outcome";
+import {
+  breakdownText,
+  OUTCOME_LABEL,
+  provisionalScoreText,
+  resultOutcome,
+  type OutcomeCounts,
+} from "@/lib/results/outcome";
 import { pdfSafe, truncate } from "@/lib/results/pdf-text";
 
 /** Everything the result slip shows. Built by the route from an allow-listed view. */
@@ -21,7 +27,7 @@ export type ResultSlip = {
   passMarks: string;
   passed: boolean;
   provisional: boolean;
-  counts: { correct: number; incorrect: number; unanswered: number };
+  counts: OutcomeCounts;
   /** null when the exam does not allow reviewing answers. */
   items: Array<{
     number: number;
@@ -142,8 +148,7 @@ function ResultDocument({ slip }: { slip: ResultSlip }) {
           </View>
         </View>
         <Text style={styles.note}>
-          {slip.counts.correct} correct · {slip.counts.incorrect} incorrect ·{" "}
-          {slip.counts.unanswered} not answered
+          {breakdownText(slip.counts)}
           {slip.provisional
             ? " · Some answers are still waiting for a teacher, so the score may change."
             : ""}

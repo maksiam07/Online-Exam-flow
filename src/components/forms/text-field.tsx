@@ -2,6 +2,7 @@
 
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useState, type ComponentProps } from "react";
+import { useFieldId } from "@/hooks/use-field-id";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -32,20 +33,21 @@ export function TextField({
   description,
   ...inputProps
 }: TextFieldProps) {
+  const fieldId = useFieldId()(id);
   return (
     <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
       <Input
-        id={id}
+        id={fieldId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, description, error)}
+        aria-describedby={describedBy(fieldId, description, error)}
         {...inputProps}
         {...registration}
       />
       {description ? (
-        <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
+        <FieldDescription id={`${fieldId}-description`}>{description}</FieldDescription>
       ) : null}
-      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+      {error ? <FieldError id={`${fieldId}-error`}>{error}</FieldError> : null}
     </Field>
   );
 }
@@ -60,16 +62,17 @@ export function PasswordField({
   ...inputProps
 }: TextFieldProps) {
   const [visible, setVisible] = useState(false);
+  const fieldId = useFieldId()(id);
   return (
     <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
       <div className="relative">
         <Input
-          id={id}
+          id={fieldId}
           type={visible ? "text" : "password"}
           className="pr-10"
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(id, description, error)}
+          aria-describedby={describedBy(fieldId, description, error)}
           {...inputProps}
           {...registration}
         />
@@ -78,16 +81,16 @@ export function PasswordField({
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
-          aria-controls={id}
+          aria-controls={fieldId}
           className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
         </button>
       </div>
       {description ? (
-        <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
+        <FieldDescription id={`${fieldId}-description`}>{description}</FieldDescription>
       ) : null}
-      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+      {error ? <FieldError id={`${fieldId}-error`}>{error}</FieldError> : null}
     </Field>
   );
 }

@@ -1,6 +1,7 @@
 import { renderResultPdf, type ResultSlip } from "@/features/results/pdf/result-document";
 import { getAttemptReviewForTeacher, getStudentResult } from "@/features/results/queries";
 import { getSetting } from "@/features/settings/settings";
+import { countOutcomes } from "@/lib/results/outcome";
 import { formatReadable } from "@/lib/datetime-zone";
 import type { ReviewItem } from "@/lib/results/review";
 import { authorizeRequest } from "@/lib/rbac/guards";
@@ -69,11 +70,7 @@ export async function GET(
       passMarks: data.exam.passMarks,
       passed: data.result.passed,
       provisional: data.result.status === "PROVISIONAL",
-      counts: {
-        correct: data.result.correctCount,
-        incorrect: data.result.incorrectCount,
-        unanswered: data.result.unansweredCount,
-      },
+      counts: data.counts ?? countOutcomes([]),
       items: data.access.responses ? slipItems(data.items) : null,
       generatedAt: when(now),
     };
@@ -104,11 +101,7 @@ export async function GET(
       passMarks: data.exam.passMarks,
       passed: data.result.passed,
       provisional: data.result.status === "PROVISIONAL",
-      counts: {
-        correct: data.result.correctCount,
-        incorrect: data.result.incorrectCount,
-        unanswered: data.result.unansweredCount,
-      },
+      counts: countOutcomes(data.items.map((item) => item.outcome)),
       items: slipItems(data.items),
       generatedAt: when(now),
     };

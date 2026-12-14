@@ -14,6 +14,7 @@ import {
   type Resolver,
 } from "react-hook-form";
 import { toast } from "sonner";
+import { useFieldId } from "@/hooks/use-field-id";
 import { FormAlert } from "@/components/forms/form-alert";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,7 @@ export function QuestionForm({
   examId?: string;
 }) {
   const router = useRouter();
+  const fid = useFieldId();
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const [addedTopics, setAddedTopics] = useState<
@@ -176,7 +178,7 @@ export function QuestionForm({
             topicIds: values.topicIds,
           });
           window.scrollTo({ top: 0, behavior: "smooth" });
-          document.getElementById("stem")?.focus();
+          document.getElementById(fid("stem"))?.focus();
         } else {
           router.push(
             examId ? `/teacher/exams/${examId}/edit` : `/teacher/questions/${result.data.id}`,
@@ -252,9 +254,9 @@ export function QuestionForm({
           <CardContent>
             <FieldGroup>
               <Field data-invalid={errors.stem ? true : undefined}>
-                <FieldLabel htmlFor="stem">Question text</FieldLabel>
+                <FieldLabel htmlFor={fid("stem")}>Question text</FieldLabel>
                 <Textarea
-                  id="stem"
+                  id={fid("stem")}
                   rows={4}
                   maxLength={QUESTION_LIMITS.stemMax}
                   aria-invalid={errors.stem ? true : undefined}
@@ -407,9 +409,9 @@ export function QuestionForm({
               {type === "SHORT_ANSWER" ? (
                 <>
                   <Field data-invalid={errors.acceptedAnswersText ? true : undefined}>
-                    <FieldLabel htmlFor="acceptedAnswersText">Accepted answers</FieldLabel>
+                    <FieldLabel htmlFor={fid("acceptedAnswersText")}>Accepted answers</FieldLabel>
                     <Textarea
-                      id="acceptedAnswersText"
+                      id={fid("acceptedAnswersText")}
                       rows={4}
                       placeholder={"One answer per line, e.g.\nprimary key\nPK"}
                       aria-invalid={errors.acceptedAnswersText ? true : undefined}
@@ -436,9 +438,9 @@ export function QuestionForm({
               {type === "NUMERIC" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field data-invalid={errors.numericAnswer ? true : undefined}>
-                    <FieldLabel htmlFor="numericAnswer">Correct answer</FieldLabel>
+                    <FieldLabel htmlFor={fid("numericAnswer")}>Correct answer</FieldLabel>
                     <Input
-                      id="numericAnswer"
+                      id={fid("numericAnswer")}
                       inputMode="decimal"
                       aria-invalid={errors.numericAnswer ? true : undefined}
                       {...register("numericAnswer")}
@@ -448,9 +450,9 @@ export function QuestionForm({
                     ) : null}
                   </Field>
                   <Field data-invalid={errors.tolerance ? true : undefined}>
-                    <FieldLabel htmlFor="tolerance">Tolerance (±)</FieldLabel>
+                    <FieldLabel htmlFor={fid("tolerance")}>Tolerance (±)</FieldLabel>
                     <Input
-                      id="tolerance"
+                      id={fid("tolerance")}
                       inputMode="decimal"
                       aria-invalid={errors.tolerance ? true : undefined}
                       {...register("tolerance")}
@@ -473,13 +475,13 @@ export function QuestionForm({
               ) : null}
 
               <Field data-invalid={errors.explanation ? true : undefined}>
-                <FieldLabel htmlFor="explanation">
+                <FieldLabel htmlFor={fid("explanation")}>
                   {type === "ESSAY"
                     ? "Model answer / grading notes (optional)"
                     : "Explanation (optional)"}
                 </FieldLabel>
                 <Textarea
-                  id="explanation"
+                  id={fid("explanation")}
                   rows={3}
                   maxLength={QUESTION_LIMITS.explanationMax}
                   {...register("explanation")}
@@ -507,9 +509,9 @@ export function QuestionForm({
             </CardHeader>
             <CardContent>
               <Field data-invalid={errors.marks ? true : undefined}>
-                <FieldLabel htmlFor="marks">Marks</FieldLabel>
+                <FieldLabel htmlFor={fid("marks")}>Marks</FieldLabel>
                 <Input
-                  id="marks"
+                  id={fid("marks")}
                   inputMode="decimal"
                   aria-invalid={errors.marks ? true : undefined}
                   {...register("marks")}
@@ -529,9 +531,9 @@ export function QuestionForm({
             <CardContent>
               <FieldGroup>
                 <Field data-invalid={errors.bankId ? true : undefined}>
-                  <FieldLabel htmlFor="bankId">Question bank</FieldLabel>
+                  <FieldLabel htmlFor={fid("bankId")}>Question bank</FieldLabel>
                   <NativeSelect
-                    id="bankId"
+                    id={fid("bankId")}
                     className="w-full"
                     aria-invalid={errors.bankId ? true : undefined}
                     {...register("bankId", {
@@ -563,9 +565,9 @@ export function QuestionForm({
 
                 <div className="grid grid-cols-2 gap-4">
                   <Field data-invalid={errors.marks ? true : undefined}>
-                    <FieldLabel htmlFor="marks">Marks</FieldLabel>
+                    <FieldLabel htmlFor={fid("marks")}>Marks</FieldLabel>
                     <Input
-                      id="marks"
+                      id={fid("marks")}
                       inputMode="decimal"
                       aria-invalid={errors.marks ? true : undefined}
                       {...register("marks")}
@@ -573,8 +575,12 @@ export function QuestionForm({
                     {errors.marks?.message ? <FieldError>{errors.marks.message}</FieldError> : null}
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="difficulty">Difficulty</FieldLabel>
-                    <NativeSelect id="difficulty" className="w-full" {...register("difficulty")}>
+                    <FieldLabel htmlFor={fid("difficulty")}>Difficulty</FieldLabel>
+                    <NativeSelect
+                      id={fid("difficulty")}
+                      className="w-full"
+                      {...register("difficulty")}
+                    >
                       {DIFFICULTIES.map((d) => (
                         <NativeSelectOption key={d} value={d}>
                           {DIFFICULTY_LABEL[d]}

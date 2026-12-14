@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useFieldId } from "@/hooks/use-field-id";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormAlert } from "@/components/forms/form-alert";
 import { applyFieldErrors } from "@/components/forms/server-errors";
@@ -29,6 +30,7 @@ export function GroupForm({
   subjects: { id: string; code: string; name: string }[];
 }) {
   const router = useRouter();
+  const fid = useFieldId();
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -84,8 +86,8 @@ export function GroupForm({
           />
         </div>
         <Field>
-          <FieldLabel htmlFor="subjectId">Class (optional)</FieldLabel>
-          <NativeSelect id="subjectId" className="w-full" {...form.register("subjectId")}>
+          <FieldLabel htmlFor={fid("subjectId")}>Class (optional)</FieldLabel>
+          <NativeSelect id={fid("subjectId")} className="w-full" {...form.register("subjectId")}>
             <NativeSelectOption value="">No specific class</NativeSelectOption>
             {subjects.map((s) => (
               <NativeSelectOption key={s.id} value={s.id}>

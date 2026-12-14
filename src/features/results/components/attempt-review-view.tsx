@@ -15,6 +15,7 @@ import { formatDuration } from "@/lib/domain/timing";
 import type { TeacherAttemptReview } from "../queries";
 import { GradeAnswerForm } from "./grade-answer-form";
 import { ReviewQuestion } from "./review-question";
+import { countOutcomes } from "@/lib/results/outcome";
 import { ScoreSummary } from "./score-summary";
 
 const EVENT_LABEL = {
@@ -77,7 +78,13 @@ export function AttemptReviewView({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          {result ? <ScoreSummary result={result} passMarks={exam.passMarks} /> : null}
+          {result ? (
+            <ScoreSummary
+              result={result}
+              passMarks={exam.passMarks}
+              counts={countOutcomes(items.map((item) => item.outcome))}
+            />
+          ) : null}
 
           <section aria-labelledby="answers-heading" className="flex flex-col gap-4">
             <h2 id="answers-heading" className="text-lg font-medium">

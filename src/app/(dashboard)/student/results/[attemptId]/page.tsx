@@ -93,7 +93,7 @@ export default async function StudentResultPage({
             </p>
           </Notice>
         ) : result ? (
-          <ScoreSummary result={result} passMarks={exam.passMarks} />
+          <ScoreSummary result={result} passMarks={exam.passMarks} counts={data.counts} />
         ) : (
           <Notice icon={HourglassIcon}>
             <p className="font-medium">Your result is being calculated.</p>

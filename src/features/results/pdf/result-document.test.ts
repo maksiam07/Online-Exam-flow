@@ -17,7 +17,7 @@ const slip: ResultSlip = {
   passMarks: "9",
   passed: true,
   provisional: false,
-  counts: { correct: 4, incorrect: 2, unanswered: 1 },
+  counts: { CORRECT: 4, PARTIAL: 1, INCORRECT: 2, UNANSWERED: 1, PENDING: 1 },
   items: Array.from({ length: 30 }, (_, i) => ({
     number: i + 1,
     stem: `Question ${i + 1}: which statement about x ≤ 5 is true? ${"Long text ".repeat(i % 4 === 0 ? 40 : 2)}`,

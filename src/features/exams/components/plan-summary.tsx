@@ -51,6 +51,13 @@ export function PlanSummary({
           </div>
         )
       ) : null}
+      {isDraft && Number(passMarks) === 0 && plan.totalMarksCents > 0 ? (
+        <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-amber-900 dark:text-amber-200">
+          <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          The pass mark is 0, so every student passes. Set it under Settings if that is not
+          intended.
+        </p>
+      ) : null}
     </div>
   );
 }

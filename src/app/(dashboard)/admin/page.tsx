@@ -43,8 +43,8 @@ export default async function AdminOverviewPage() {
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Students" value={overview.students} icon={GraduationCapIcon} />
         <StatCard label="Teachers" value={overview.teachers} icon={PresentationIcon} />
-        <StatCard label="Subjects" value={overview.subjects} icon={BookOpenIcon} />
-        <StatCard label="Groups" value={overview.groups} icon={UsersRoundIcon} />
+        <StatCard label="Classes" value={overview.subjects} icon={BookOpenIcon} />
+        <StatCard label="Batches" value={overview.groups} icon={UsersRoundIcon} />
         <StatCard
           label="Unverified accounts"
           value={overview.pendingVerification}

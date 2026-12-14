@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { OUTCOME_LABEL, provisionalScoreText, resultOutcome } from "./outcome";
+import {
+  breakdownText,
+  countOutcomes,
+  OUTCOME_LABEL,
+  provisionalScoreText,
+  resultOutcome,
+} from "./outcome";
 
 describe("resultOutcome", () => {
   it("is pass or fail once every answer is marked", () => {
@@ -14,6 +20,28 @@ describe("resultOutcome", () => {
 
   it("keeps a provisional pass, because marking only adds marks", () => {
     expect(resultOutcome({ passed: true, status: "PROVISIONAL" })).toBe("PASSED");
+  });
+});
+
+describe("countOutcomes and breakdownText", () => {
+  it("counts every question once, including partly correct and waiting ones", () => {
+    const counts = countOutcomes([
+      "CORRECT",
+      "CORRECT",
+      "CORRECT",
+      "CORRECT",
+      "PARTIAL",
+      "PENDING",
+    ]);
+    expect(breakdownText(counts)).toBe(
+      "4 correct · 1 partly correct · 0 incorrect · 0 not answered · 1 waiting for marking",
+    );
+  });
+
+  it("leaves out the optional parts when there are none", () => {
+    expect(breakdownText(countOutcomes(["CORRECT", "INCORRECT", "UNANSWERED"]))).toBe(
+      "1 correct · 1 incorrect · 1 not answered",
+    );
   });
 });
 

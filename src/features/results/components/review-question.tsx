@@ -102,7 +102,7 @@ export function ReviewQuestion({
           <OutcomeBadge outcome={item.outcome} />
           <span className="text-sm font-medium tabular-nums">
             {marksText(item.awarded, item.marks)}
-            <span className="sr-only"> marks</span>
+            <span className="sr-only">{item.marks === "1" ? " mark" : " marks"}</span>
           </span>
         </div>
       </CardHeader>

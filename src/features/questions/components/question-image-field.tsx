@@ -4,6 +4,7 @@ import { ImagePlusIcon, Loader2Icon, RefreshCwIcon, Trash2Icon } from "lucide-re
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { useFieldId } from "@/hooks/use-field-id";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -31,6 +32,7 @@ export function QuestionImageField({
   altError?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const fid = useFieldId();
   const fileInputId = useId();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,9 +105,9 @@ export function QuestionImageField({
             </Button>
           </div>
           <Field data-invalid={altError ? true : undefined}>
-            <FieldLabel htmlFor="imageAlt">Describe the picture</FieldLabel>
+            <FieldLabel htmlFor={fid("imageAlt")}>Describe the picture</FieldLabel>
             <Input
-              id="imageAlt"
+              id={fid("imageAlt")}
               maxLength={QUESTION_LIMITS.imageAltMax}
               aria-invalid={altError ? true : undefined}
               placeholder="e.g. Circuit with two resistors in series and a 12 V battery"

@@ -370,9 +370,10 @@ function Runner({
             ) : null}
           </article>
 
-          <div className="flex items-center gap-2">
+          {/* Phones: "Previous" becomes an icon and the row may wrap, so nothing is cut off. */}
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => go(index - 1)} disabled={index === 0}>
-              <ChevronLeftIcon aria-hidden /> Previous
+              <ChevronLeftIcon aria-hidden /> <span className="max-sm:sr-only">Previous</span>
             </Button>
             <Sheet open={navOpen} onOpenChange={setNavOpen}>
               <SheetTrigger asChild>

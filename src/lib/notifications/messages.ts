@@ -13,6 +13,7 @@ export const dedupeKeys = {
   examAssigned: (examId: string, userId: string) => `exam-assigned:${examId}:${userId}`,
   examStarting: (examId: string, userId: string) => `exam-starting:${examId}:${userId}`,
   resultsPublished: (examId: string, userId: string) => `result-published:${examId}:${userId}`,
+  resultMarked: (attemptId: string) => `result-marked:${attemptId}`,
   teacherSignedUp: (teacherId: string, adminId: string) => `teacher-signup:${teacherId}:${adminId}`,
 };
 
@@ -70,6 +71,18 @@ export function resultsPublishedMessage(exam: {
     title: `Results available: ${exam.title}`,
     body: `Your result for ${exam.title} (${exam.subjectCode}) is ready to view.`,
     link: `/student/exams/${exam.id}`,
+  };
+}
+
+/** The teacher finished marking an attempt whose result the student may already see. */
+export function resultMarkedMessage(
+  exam: { title: string; subjectCode: string },
+  attemptId: string,
+): NotificationMessage {
+  return {
+    title: `Marked: ${exam.title}`,
+    body: `Your teacher finished marking ${exam.title} (${exam.subjectCode}). Your final result is ready to view.`,
+    link: `/student/results/${attemptId}`,
   };
 }
 

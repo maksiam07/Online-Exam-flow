@@ -70,6 +70,8 @@ the ERD source is `docs/erd.mmd`.
   delivery in `src/features/notifications/notification-service.ts`. Actions call
   `notifyAfterResponse` (Next `after()`) and never send inline. `/api/cron/daily` (Bearer
   `CRON_SECRET`) closes expired attempts, grades, sends reminders and retries emails.
+  Marking an attempt's last answer sends "Marked"; the teacher results page sends
+  "Results available" for AFTER_CLOSE exams that have closed (dedupe keys make repeats silent).
 - Admin: account rules in `src/lib/admin/user-policy.ts`; invitations use a 7-day password-reset
   token. Shared views (`exam-results-view.tsx`, `attempt-review-view.tsx`) take `canManage` /
   `canGrade`, so the admin pages are read-only.
@@ -112,6 +114,8 @@ the ERD source is `docs/erd.mmd`.
 - Exam runner hooks (`src/features/attempts/client/`) must return stable identities
   (`useMemo`/`useCallback`): effects depend on them, and an unstable object re-runs effects on
   every timer tick.
+- Form field ids come from `useFieldId` (`src/hooks/use-field-id.ts`; `TextField` does it itself):
+  after a client navigation Next keeps the previous page hidden in the DOM, so fixed ids clash.
 
 ## Conventions
 

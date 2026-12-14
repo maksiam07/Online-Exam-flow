@@ -29,7 +29,7 @@ export default async function AdminGroupsPage() {
         actions={
           <Button asChild>
             <Link href="/admin/groups/new">
-              <PlusIcon aria-hidden /> New class
+              <PlusIcon aria-hidden /> New batch
             </Link>
           </Button>
         }
@@ -45,7 +45,7 @@ export default async function AdminGroupsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Batch</TableHead>
-              <TableHead className="hidden sm:table-cell">Subject</TableHead>
+              <TableHead className="hidden sm:table-cell">Class</TableHead>
               <TableHead className="hidden md:table-cell">Created by</TableHead>
               <TableHead className="text-right">Students</TableHead>
               <TableHead className="hidden text-right sm:table-cell">Exams</TableHead>

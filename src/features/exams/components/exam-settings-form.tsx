@@ -13,6 +13,7 @@ import {
   type Resolver,
 } from "react-hook-form";
 import { toast } from "sonner";
+import { useFieldId } from "@/hooks/use-field-id";
 import { FormAlert } from "@/components/forms/form-alert";
 import { SubmitButton } from "@/components/forms/submit-button";
 import {
@@ -140,6 +141,7 @@ function SettingsFormInner({
   defaultSubjectId,
 }: Props) {
   const router = useRouter();
+  const fid = useFieldId();
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -237,8 +239,8 @@ function SettingsFormInner({
       <FieldGroup>
         {mode === "create" ? (
           <Field data-invalid={errors.subjectId ? true : undefined}>
-            <FieldLabel htmlFor="subjectId">Class</FieldLabel>
-            <NativeSelect id="subjectId" className="w-full" {...register("subjectId")}>
+            <FieldLabel htmlFor={fid("subjectId")}>Class</FieldLabel>
+            <NativeSelect id={fid("subjectId")} className="w-full" {...register("subjectId")}>
               {subjects.map((s) => (
                 <NativeSelectOption key={s.id} value={s.id}>
                   {s.code} — {s.name}
@@ -253,9 +255,9 @@ function SettingsFormInner({
         ) : null}
 
         <Field data-invalid={errors.title ? true : undefined}>
-          <FieldLabel htmlFor="title">Title{lockIcon("title")}</FieldLabel>
+          <FieldLabel htmlFor={fid("title")}>Title{lockIcon("title")}</FieldLabel>
           <Input
-            id="title"
+            id={fid("title")}
             maxLength={EXAM_LIMITS.titleMax}
             disabled={isLocked("title")}
             aria-invalid={errors.title ? true : undefined}
@@ -266,11 +268,11 @@ function SettingsFormInner({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="instructions">
+          <FieldLabel htmlFor={fid("instructions")}>
             Instructions for students (optional){lockIcon("instructions")}
           </FieldLabel>
           <Textarea
-            id="instructions"
+            id={fid("instructions")}
             rows={3}
             maxLength={EXAM_LIMITS.instructionsMax}
             disabled={isLocked("instructions")}
@@ -280,9 +282,9 @@ function SettingsFormInner({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={errors.startsAt ? true : undefined}>
-            <FieldLabel htmlFor="startsAt">Opens{lockIcon("startsAt")}</FieldLabel>
+            <FieldLabel htmlFor={fid("startsAt")}>Opens{lockIcon("startsAt")}</FieldLabel>
             <Input
-              id="startsAt"
+              id={fid("startsAt")}
               type="datetime-local"
               disabled={isLocked("startsAt")}
               {...register("startsAt")}
@@ -290,9 +292,9 @@ function SettingsFormInner({
             {errors.startsAt?.message ? <FieldError>{errors.startsAt.message}</FieldError> : null}
           </Field>
           <Field data-invalid={errors.endsAt ? true : undefined}>
-            <FieldLabel htmlFor="endsAt">Closes{lockIcon("endsAt")}</FieldLabel>
+            <FieldLabel htmlFor={fid("endsAt")}>Closes{lockIcon("endsAt")}</FieldLabel>
             <Input
-              id="endsAt"
+              id={fid("endsAt")}
               type="datetime-local"
               disabled={isLocked("endsAt")}
               {...register("endsAt")}
@@ -300,11 +302,11 @@ function SettingsFormInner({
             {errors.endsAt?.message ? <FieldError>{errors.endsAt.message}</FieldError> : null}
           </Field>
           <Field data-invalid={errors.durationMinutes ? true : undefined}>
-            <FieldLabel htmlFor="durationMinutes">
+            <FieldLabel htmlFor={fid("durationMinutes")}>
               Duration (minutes){lockIcon("durationMinutes")}
             </FieldLabel>
             <Input
-              id="durationMinutes"
+              id={fid("durationMinutes")}
               inputMode="numeric"
               disabled={isLocked("durationMinutes")}
               {...register("durationMinutes")}
@@ -321,9 +323,9 @@ function SettingsFormInner({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={errors.passMarks ? true : undefined}>
-            <FieldLabel htmlFor="passMarks">Pass mark{lockIcon("passMarks")}</FieldLabel>
+            <FieldLabel htmlFor={fid("passMarks")}>Pass mark{lockIcon("passMarks")}</FieldLabel>
             <Input
-              id="passMarks"
+              id={fid("passMarks")}
               inputMode="decimal"
               disabled={isLocked("passMarks")}
               {...register("passMarks")}
@@ -349,11 +351,11 @@ function SettingsFormInner({
           <div className="mt-4 flex flex-col gap-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={errors.negativeMarkPercent ? true : undefined}>
-                <FieldLabel htmlFor="negativeMarkPercent">
+                <FieldLabel htmlFor={fid("negativeMarkPercent")}>
                   Negative marking (%){lockIcon("negativeMarkPercent")}
                 </FieldLabel>
                 <Input
-                  id="negativeMarkPercent"
+                  id={fid("negativeMarkPercent")}
                   inputMode="decimal"
                   disabled={isLocked("negativeMarkPercent")}
                   {...register("negativeMarkPercent")}
@@ -366,11 +368,11 @@ function SettingsFormInner({
                 ) : null}
               </Field>
               <Field data-invalid={errors.maxAttempts ? true : undefined}>
-                <FieldLabel htmlFor="maxAttempts">
+                <FieldLabel htmlFor={fid("maxAttempts")}>
                   Attempts allowed{lockIcon("maxAttempts")}
                 </FieldLabel>
                 <Input
-                  id="maxAttempts"
+                  id={fid("maxAttempts")}
                   inputMode="numeric"
                   disabled={isLocked("maxAttempts")}
                   {...register("maxAttempts")}

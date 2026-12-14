@@ -8,6 +8,7 @@ import {
   examAssignedMessage,
   examStartingMessage,
   NOTIFICATION_CTA,
+  resultMarkedMessage,
   resultsPublishedMessage,
   teacherSignedUpMessage,
   type NotificationMessage,
@@ -186,6 +187,39 @@ export async function notifyResultsPublished(db: Db, examId: string, now: Date):
       dedupeKey: dedupeKeys.resultsPublished(examId, s.id),
     })),
   );
+}
+
+/**
+ * "Marked" for the student once the teacher has marked every answer of an attempt, if the
+ * student may already see the result (otherwise "Results available" tells them later).
+ */
+export async function notifyResultMarked(db: Db, attemptId: string, now: Date): Promise<string[]> {
+  const attempt = await db.attempt.findUnique({
+    where: { id: attemptId },
+    select: {
+      studentId: true,
+      student: { select: { status: true } },
+      result: { select: { status: true } },
+      exam: { select: EXAM_INFO },
+    },
+  });
+  if (
+    !attempt ||
+    attempt.result?.status !== "FINAL" ||
+    attempt.student.status !== "ACTIVE" ||
+    !isResultReleased(attempt.exam, now)
+  ) {
+    return [];
+  }
+  const { exam } = attempt;
+  return createNotifications(db, [
+    {
+      ...resultMarkedMessage({ ...exam, subjectCode: exam.subject.code }, attemptId),
+      userId: attempt.studentId,
+      type: "RESULT_PUBLISHED",
+      dedupeKey: dedupeKeys.resultMarked(attemptId),
+    },
+  ]);
 }
 
 /** Daily: exams opening within 24 hours, for assigned students (cron). */

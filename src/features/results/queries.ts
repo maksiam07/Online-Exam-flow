@@ -9,6 +9,7 @@ import { toAnswerPhotoView } from "@/lib/images/answer-photo-view";
 import { parseQuestionSnapshot } from "@/lib/exams/snapshot";
 import { decimalString } from "@/lib/questions/persist";
 import type { CurrentUser } from "@/lib/rbac/access";
+import { countOutcomes } from "@/lib/results/outcome";
 import { toReviewItem } from "@/lib/results/review";
 import {
   automaticReleaseAt,
@@ -154,6 +155,16 @@ export async function getStudentResult(studentId: string, attemptId: string, now
     windowOver: isExamWindowOver(exam, now),
   });
 
+  const reviewed = attempt.answers.map((a) =>
+    toReviewItem(
+      parseQuestionSnapshot(a.examQuestion.snapshot),
+      { ...a, awardedMarks: a.awardedMarks === null ? null : decimalString(a.awardedMarks) },
+      decimalString(a.examQuestion.marks),
+      { answerKey: access.answerKey },
+    ),
+  );
+  const showScore = access.score && attempt.result !== null;
+
   return {
     attempt: {
       id: attempt.id,
@@ -174,17 +185,10 @@ export async function getStudentResult(studentId: string, attemptId: string, now
     released,
     availableAt: automaticReleaseAt(exam, now),
     access,
-    result: access.score && attempt.result ? resultView(attempt.result) : null,
-    items: access.responses
-      ? attempt.answers.map((a) =>
-          toReviewItem(
-            parseQuestionSnapshot(a.examQuestion.snapshot),
-            { ...a, awardedMarks: a.awardedMarks === null ? null : decimalString(a.awardedMarks) },
-            decimalString(a.examQuestion.marks),
-            { answerKey: access.answerKey },
-          ),
-        )
-      : [],
+    result: showScore && attempt.result ? resultView(attempt.result) : null,
+    /** Outcome per question, with the score only (no answers are revealed by counting). */
+    counts: showScore ? countOutcomes(reviewed.map((item) => item.outcome)) : null,
+    items: access.responses ? reviewed : [],
   };
 }
 
